@@ -323,22 +323,29 @@ const deptName = id => S.departments.find(d => d.id===id)?.name || '-';
 const regOf = uid => S.regs.find(r => r.user_id===uid);
 
 /* ================= BOOT ================= */
+let bootSeq = 0;
 async function boot(){
+  const seq = ++bootSeq;
   const { data:{ session } } = await sb.auth.getSession();
+  if (seq !== bootSeq) return;
   S.user = session?.user || null;
   if (!S.user) { $('#app').classList.add('hidden'); $('#auth').classList.remove('hidden'); if (authMode!=='newpass') setAuthMode('login'); return; }
   await loadMine();
+  if (seq !== bootSeq) return;
   if (!S.staffRole) {
     const { data: ownerExists } = await sb.rpc('owner_exists');
+    if (seq !== bootSeq) return;
     if (ownerExists === false) return renderClaim();
   }
   await loadAll();
+  if (seq !== bootSeq) return;
   $('#auth').classList.add('hidden'); $('#app').classList.remove('hidden');
   const name = S.myReg?.contact_name || S.user.email;
   $('#meName').textContent = name; $('#meAv').textContent = (name||'?').trim().charAt(0).toUpperCase();
   const mRole = S.myMembers[0]?.role;
   $('#meRole').textContent = ROLE_TH[S.staffRole] || ROLE_TH[mRole] || 'ผู้สมัครใช้งาน';
   if (!S.staffRole) S.view = 'mine';
+  else if (S.view === 'mine') S.view = 'overview';
   render();
 }
 
@@ -634,9 +641,8 @@ function vMine(){
 sb.auth.onAuthStateChange((ev) => {
   if (ev === 'PASSWORD_RECOVERY') { $('#app').classList.add('hidden'); $('#auth').classList.remove('hidden'); setAuthMode('newpass'); return; }
   if (authMode === 'newpass' && ev !== 'SIGNED_OUT') return;
-  if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') setTimeout(boot, 0);
+  if (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') setTimeout(boot, 0);
 });
-boot();
 </script>
 </body>
 </html>
