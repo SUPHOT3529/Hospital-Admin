@@ -27,9 +27,6 @@ input,select,textarea{font-family:inherit;font-size:15px}
 .auth-head{padding:26px 28px;color:#fff;background:linear-gradient(120deg,var(--pri),var(--pri2) 60%,var(--vio))}
 .auth-head h1{font-size:21px;font-weight:600}
 .auth-head p{opacity:.85;font-size:14px;margin-top:2px}
-.tabs{display:flex;gap:6px;padding:14px 28px 0}
-.tab{flex:1;padding:10px;border-radius:10px;background:#f1f5f9;color:var(--mut);font-weight:500}
-.tab.on{background:#e0f2fe;color:var(--pri)}
 .auth-body{padding:18px 28px 26px}
 .f{margin-bottom:12px}
 .f label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
@@ -135,10 +132,6 @@ td input,td select{width:100%;padding:7px 9px;border:1px solid var(--line);borde
       <h1>ระบบหลังบ้าน</h1>
       <p>ระบบจัดตารางเวรพยาบาล</p>
     </div>
-    <div class="tabs">
-      <button class="tab on" data-t="login">เข้าสู่ระบบ</button>
-      <button class="tab" data-t="reg">สมัครใช้งาน</button>
-    </div>
     <div class="auth-body">
       <div id="authMsg"></div>
 
@@ -147,22 +140,6 @@ td input,td select{width:100%;padding:7px 9px;border:1px solid var(--line);borde
         <div class="f"><label>รหัสผ่าน</label><input type="password" id="liPass" required autocomplete="current-password"></div>
         <button class="btn full" type="submit">เข้าสู่ระบบ</button>
         <button class="link" type="button" id="btnForgot">ลืมรหัสผ่าน</button>
-      </form>
-
-      <form id="fReg" class="hidden">
-        <div class="f"><label>ชื่อโรงพยาบาล / หน่วยงาน</label><input id="rgHosp" required></div>
-        <div class="f"><label>แผนก / หอผู้ป่วย</label><input id="rgDept" required></div>
-        <div class="row2">
-          <div class="f"><label>ชื่อ-สกุล ผู้ติดต่อ</label><input id="rgName" required></div>
-          <div class="f"><label>ตำแหน่ง</label><input id="rgPos"></div>
-        </div>
-        <div class="f"><label>เบอร์โทรศัพท์</label><input id="rgPhone" type="tel" required></div>
-        <div class="f"><label>อีเมล</label><input id="rgEmail" type="email" required autocomplete="email"></div>
-        <div class="row2">
-          <div class="f"><label>รหัสผ่าน</label><input id="rgPass" type="password" required minlength="8" autocomplete="new-password"></div>
-          <div class="f"><label>ยืนยันรหัสผ่าน</label><input id="rgPass2" type="password" required minlength="8" autocomplete="new-password"></div>
-        </div>
-        <button class="btn full" type="submit">สมัครใช้งาน</button>
       </form>
 
       <form id="fNewPass" class="hidden">
@@ -233,44 +210,26 @@ function modal(html){
 
 /* ================= AUTH UI ================= */
 let authMode = 'login';
-function setAuthMode(m){
-  authMode = m; showMsg('');
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.t===m));
+function setAuthMode(m, keepMsg){
+  authMode = m; if (!keepMsg) showMsg('');
   $('#fLogin').classList.toggle('hidden', m!=='login');
-  $('#fReg').classList.toggle('hidden', m!=='reg');
   $('#fNewPass').classList.toggle('hidden', m!=='newpass');
-  document.querySelector('.tabs').classList.toggle('hidden', m==='newpass');
 }
-document.querySelectorAll('.tab').forEach(t => t.onclick = () => setAuthMode(t.dataset.t));
+function showAuth(m, msg, ok){
+  $('#app').classList.add('hidden'); $('#auth').classList.remove('hidden');
+  setAuthMode(m); if (msg) showMsg(msg, ok);
+}
+
+/* ---------- ออกจากระบบอัตโนมัติเมื่อไม่ใช้งาน 30 นาที ---------- */
+const IDLE_MS = 30 * 60 * 1000; let idleT;
+function resetIdle(){ clearTimeout(idleT); if (S.user) idleT = setTimeout(async () => { await sb.auth.signOut(); showMsg('ออกจากระบบอัตโนมัติ (ไม่ได้ใช้งาน 30 นาที)'); }, IDLE_MS); }
+['click','keydown','mousemove','touchstart','scroll'].forEach(ev => addEventListener(ev, resetIdle, { passive:true }));
 
 $('#fLogin').onsubmit = async e => {
   e.preventDefault(); const b = e.submitter; b.disabled = true;
   const { error } = await sb.auth.signInWithPassword({ email: $('#liEmail').value.trim(), password: $('#liPass').value });
-  b.disabled = false; if (error) showMsg(errTh(error));
-};
-
-$('#fReg').onsubmit = async e => {
-  e.preventDefault();
-  if ($('#rgPass').value !== $('#rgPass2').value) return showMsg('รหัสผ่านทั้งสองช่องไม่ตรงกัน');
-  const b = e.submitter; b.disabled = true;
-  const { data, error } = await sb.auth.signUp({
-    email: $('#rgEmail').value.trim(),
-    password: $('#rgPass').value,
-    options: {
-      emailRedirectTo: location.origin + location.pathname,
-      data: {
-        reg_hospital: $('#rgHosp').value.trim(), reg_department: $('#rgDept').value.trim(),
-        reg_contact: $('#rgName').value.trim(), reg_position: $('#rgPos').value.trim(),
-        reg_phone: $('#rgPhone').value.trim()
-      }
-    }
-  });
-  b.disabled = false;
-  if (error) return showMsg(errTh(error));
-  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
-    return showMsg('อีเมลนี้สมัครไว้แล้ว');
-  $('#fReg').reset();
-  if (!data.session) { setAuthMode('login'); showMsg('สมัครสำเร็จ กรุณายืนยันอีเมลจากลิงก์ที่ส่งไป แล้วเข้าสู่ระบบ', true); }
+  b.disabled = false; if (error) return showMsg(errTh(error));
+  $('#liPass').value = '';
 };
 
 $('#btnForgot').onclick = async () => {
@@ -284,7 +243,7 @@ $('#fNewPass').onsubmit = async e => {
   e.preventDefault();
   const { error } = await sb.auth.updateUser({ password: $('#npPass').value });
   if (error) return showMsg(errTh(error));
-  toast('เปลี่ยนรหัสผ่านแล้ว'); authMode = 'login'; boot();
+  toast('เปลี่ยนรหัสผ่านแล้ว'); setAuthMode('login'); boot();
 };
 
 $('#btnLogout').onclick = async () => { await sb.auth.signOut(); };
@@ -292,17 +251,6 @@ $('#btnMenu').onclick = () => $('#side').classList.toggle('open');
 $('#side').addEventListener('click', e => { if (e.target.closest('.nav button')) $('#side').classList.remove('open'); });
 
 /* ================= DATA ================= */
-async function loadMine(){
-  const uid = S.user.id;
-  const [st, rg, mb] = await Promise.all([
-    sb.from('bo_staff').select('role').eq('user_id', uid).maybeSingle(),
-    sb.from('registrations').select('*').eq('user_id', uid).maybeSingle(),
-    sb.from('memberships').select('*').eq('user_id', uid)
-  ]);
-  S.staffRole = st.data?.role || null;
-  S.myReg = rg.data || null;
-  S.myMembers = mb.data || [];
-}
 async function loadAll(){
   const q = [
     sb.from('hospitals').select('*').order('created_at'),
@@ -329,57 +277,40 @@ async function boot(){
   const { data:{ session } } = await sb.auth.getSession();
   if (seq !== bootSeq) return;
   S.user = session?.user || null;
-  if (!S.user) { $('#app').classList.add('hidden'); $('#auth').classList.remove('hidden'); if (authMode!=='newpass') setAuthMode('login'); return; }
-  await loadMine();
+  if (!S.user) { clearTimeout(idleT); if (authMode!=='newpass') showAuth('login', $('#authMsg').textContent, false); return; }
+  if (authMode === 'newpass') return;
+
+  // 1) ต้องเป็นเจ้าของระบบเท่านั้น
+  const { data:isOwner, error } = await sb.rpc('am_i_owner');
   if (seq !== bootSeq) return;
-  if (!S.staffRole) {
-    const { data: ownerExists } = await sb.rpc('owner_exists');
-    if (seq !== bootSeq) return;
-    if (ownerExists === false) return renderClaim();
+  if (error || isOwner !== true) {
+    await sb.auth.signOut();
+    return showAuth('login', 'บัญชีนี้ไม่มีสิทธิ์เข้าระบบหลังบ้าน');
   }
+  S.staffRole = 'owner';
   await loadAll();
   if (seq !== bootSeq) return;
   $('#auth').classList.add('hidden'); $('#app').classList.remove('hidden');
-  const name = S.myReg?.contact_name || S.user.email;
-  $('#meName').textContent = name; $('#meAv').textContent = (name||'?').trim().charAt(0).toUpperCase();
-  const mRole = S.myMembers[0]?.role;
-  $('#meRole').textContent = ROLE_TH[S.staffRole] || ROLE_TH[mRole] || 'ผู้สมัครใช้งาน';
-  if (!S.staffRole) S.view = 'mine';
-  else if (S.view === 'mine') S.view = 'overview';
+  $('#meName').textContent = S.user.email; $('#meAv').textContent = S.user.email.charAt(0).toUpperCase();
+  $('#meRole').textContent = 'เจ้าของระบบ';
+  if (S.view === 'mine') S.view = 'overview';
+  resetIdle();
   render();
-}
-
-function renderClaim(){
-  $('#auth').classList.add('hidden'); $('#app').classList.remove('hidden');
-  $('#nav').innerHTML = '';
-  $('#meName').textContent = S.user.email; $('#meRole').textContent = 'ยังไม่ได้ตั้งค่า';
-  $('#main').innerHTML = `
-    <div class="hero"><h1>ตั้งค่าระบบครั้งแรก</h1></div>
-    <div class="card sec">
-      <h3>ยังไม่มีเจ้าของระบบ</h3>
-      <p style="color:var(--mut);margin-bottom:14px">บัญชี <b>${esc(S.user.email)}</b> จะเป็นเจ้าของระบบ (ทำได้ครั้งเดียว)</p>
-      <button class="btn" id="btnClaim">ตั้งบัญชีนี้เป็นเจ้าของระบบ</button>
-    </div>`;
-  $('#btnClaim').onclick = async () => {
-    const { data, error } = await sb.rpc('claim_owner');
-    if (error) return toast(errTh(error));
-    toast(data ? 'ตั้งเป็นเจ้าของระบบแล้ว' : 'มีเจ้าของระบบแล้ว'); boot();
-  };
 }
 
 /* ================= NAV ================= */
 function render(){
   const pending = S.regs.filter(r => r.status==='pending').length;
-  const items = S.staffRole ? [
+  const items = [
     ['overview','📊','ภาพรวม'],
     ['requests','📝','คำขอสมัครใช้งาน', pending, true],
     ['hospitals','🏥','จัดการข้อมูลโรงพยาบาล', S.hospitals.length],
-    ['users','👥','บัญชีผู้ใช้งาน', S.members.length + S.staff.length]
-  ] : [['mine','🏥','หน่วยงานของฉัน']];
+    ['users','👥','บัญชีผู้ใช้งาน', S.members.length]
+  ];
   $('#nav').innerHTML = items.map(([k,ic,t,n,hot]) =>
     `<button data-v="${k}" class="${S.view===k||(S.view==='hospital'&&k==='hospitals')?'on':''}"><span class="ic">${ic}</span>${t}${n?`<span class="bd ${hot?'hot':''}">${n}</span>`:''}</button>`).join('');
   $('#nav').querySelectorAll('button').forEach(b => b.onclick = () => { S.view = b.dataset.v; render(); });
-  ({ overview:vOverview, requests:vRequests, hospitals:vHospitals, hospital:vHospital, users:vUsers, mine:vMine }[S.view] || vOverview)();
+  ({ overview:vOverview, requests:vRequests, hospitals:vHospitals, hospital:vHospital, users:vUsers }[S.view] || vOverview)();
   window.scrollTo(0,0);
 }
 
@@ -577,33 +508,24 @@ function vUsers(){
   const staffRows = S.staff.map(s => {
     const r = regOf(s.user_id); const me = s.user_id===S.user.id;
     return `<tr><td>${esc(r?.contact_name || (me ? S.user.email : '-'))}</td><td>${esc(r?.email || (me ? S.user.email : '-'))}</td><td>${ROLE_TH[s.role]}</td><td>ทุกโรงพยาบาล</td>
-      <td>${isOwner && s.role!=='owner' ? `<button class="btn sm red" data-unstaff="${s.user_id}">ถอนสิทธิ์</button>` : ''}</td></tr>`;
+      <td></td></tr>`;
   }).join('');
   const memRows = S.members.map(x => {
     const r = regOf(x.user_id);
     return `<tr><td>${esc(r?.contact_name || '-')}</td><td>${esc(r?.email || '-')}</td><td>${ROLE_TH[x.role]}</td>
       <td>${esc(hospName(x.hospital_id))}${x.department_id?` · ${esc(deptName(x.department_id))}`:''}</td>
-      <td style="white-space:nowrap">${isOwner && !S.staff.some(s => s.user_id===x.user_id) ? `<button class="btn sm ghost" data-mkadmin="${x.user_id}">ตั้งเป็นแอดมินกลาง</button> ` : ''}<button class="btn sm red" data-unmem="${x.id}">ถอนสิทธิ์</button></td></tr>`;
+      <td style="white-space:nowrap"><button class="btn sm red" data-unmem="${x.id}">ถอนสิทธิ์</button></td></tr>`;
   }).join('');
   $('#main').innerHTML = `
     <div class="hero"><h1>บัญชีผู้ใช้งาน</h1>
-      <div class="stat"><b>${S.staff.length}</b><span>แอดมินกลาง</span></div>
+      
       <div class="stat"><b>${S.members.length}</b><span>ผู้ดูแลหน่วยงาน</span></div>
     </div>
-    <div class="card sec"><h3>ผู้ดูแลระบบกลาง</h3><div class="tw"><table>
+    <div class="card sec"><h3>เจ้าของระบบ</h3><div class="tw"><table>
       <thead><tr><th>ชื่อ</th><th>อีเมล</th><th>สิทธิ์</th><th>ขอบเขต</th><th></th></tr></thead><tbody>${staffRows}</tbody></table></div></div>
     <div class="card sec"><h3>ผู้ดูแลหน่วยงาน</h3><div class="tw"><table>
       <thead><tr><th>ชื่อ</th><th>อีเมล</th><th>สิทธิ์</th><th>หน่วยงาน</th><th></th></tr></thead>
       <tbody>${memRows || '<tr><td colspan="5" class="empty">ยังไม่มี</td></tr>'}</tbody></table></div></div>`;
-  $('#main').querySelectorAll('[data-unstaff]').forEach(b => b.onclick = async () => {
-    if (!confirm('ถอนสิทธิ์แอดมินกลาง?')) return;
-    const { error } = await sb.from('bo_staff').delete().eq('user_id', b.dataset.unstaff);
-    if (error) return toast(errTh(error)); await loadAll(); render();
-  });
-  $('#main').querySelectorAll('[data-mkadmin]').forEach(b => b.onclick = async () => {
-    const { error } = await sb.from('bo_staff').insert({ user_id:b.dataset.mkadmin, role:'admin' });
-    if (error) return toast(errTh(error)); toast('ตั้งเป็นแอดมินกลางแล้ว'); await loadAll(); render();
-  });
   $('#main').querySelectorAll('[data-unmem]').forEach(b => b.onclick = async () => {
     if (!confirm('ถอนสิทธิ์ผู้ดูแลหน่วยงานนี้?')) return;
     const { error } = await sb.from('memberships').delete().eq('id', b.dataset.unmem);
@@ -611,35 +533,9 @@ function vUsers(){
   });
 }
 
-function vMine(){
-  const r = S.myReg;
-  if (!S.myMembers.length) {
-    $('#main').innerHTML = `
-      <div class="hero"><h1>สถานะการสมัครใช้งาน</h1></div>
-      <div class="card sec">
-        ${r ? `<h3>${esc(r.hospital_name)} · ${esc(r.department_name)} ${pill(REG_ST, r.status)}</h3>
-          <p style="color:var(--mut);line-height:1.8">วันที่สมัคร ${thDate(r.created_at)}${r.note?`<br>หมายเหตุ: ${esc(r.note)}`:''}</p>`
-        : '<div class="empty">ไม่พบข้อมูลการสมัคร</div>'}
-      </div>`;
-    return;
-  }
-  const ds = S.departments;
-  $('#main').innerHTML = `
-    <div class="hero"><h1>หน่วยงานของฉัน</h1>
-      <div class="stat"><b>${S.hospitals.length}</b><span>โรงพยาบาล</span></div>
-      <div class="stat"><b>${ds.length}</b><span>แผนก / หอผู้ป่วย</span></div>
-    </div>
-    <div class="grid">${ds.map(d => `<div class="card sec">
-      <h3>${esc(d.name)}<span class="sp"></span>${pill(DEPT_ST, d.status)}</h3>
-      <p style="color:var(--mut);margin-bottom:12px">${esc(hospName(d.hospital_id))} · รหัส <span class="copy">${esc(d.code)}</span></p>
-      ${d.status==='active' && d.nurse_app_url ? `<a class="btn full" style="display:block;text-align:center;text-decoration:none" href="${esc(d.nurse_app_url)}" target="_blank" rel="noopener">เปิดโปรแกรมจัดตารางเวร ›</a>`
-        : '<div class="msg ok" style="margin:0">อนุมัติแล้ว · อยู่ระหว่างติดตั้งโปรแกรม</div>'}
-    </div>`).join('')}</div>`;
-}
-
 /* ================= START ================= */
 sb.auth.onAuthStateChange((ev) => {
-  if (ev === 'PASSWORD_RECOVERY') { $('#app').classList.add('hidden'); $('#auth').classList.remove('hidden'); setAuthMode('newpass'); return; }
+  if (ev === 'PASSWORD_RECOVERY') { showAuth('newpass'); return; }
   if (authMode === 'newpass' && ev !== 'SIGNED_OUT') return;
   if (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') setTimeout(boot, 0);
 });
