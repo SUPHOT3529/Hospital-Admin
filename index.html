@@ -721,7 +721,7 @@ function cmdk(){
   const all = pages.concat(
     S.hospitals.map(h => ({ g:'โรงพยาบาล', i:'hosp', t:h.name, s:`${S.departments.filter(d => d.hospital_id === h.id).length} แผนก`, go:['hospital', { hospId:h.id }] })),
     S.departments.map(d => ({ g:'แผนก / หอผู้ป่วย', i:'users', t:d.name, s:[(hospOf(d.hospital_id) || {}).name, d.contact_name, d.contact_email].filter(Boolean).join(' · '), go:['hospital', { hospId:d.hospital_id }] })),
-    S.regs.map(r => ({ g:'คำขอสมัคร', i:'req', t:`${r.hospital_name} · ${r.department_name}`, s:[r.ref_no, r.contact_name, r.email, (REG_ST[r.status] || [r.status])[0]].filter(Boolean).join(' · '), go:['requests', { regFilter:r.status }] })),
+    S.regs.map(r => ({ g:'คำขอสมัคร', i:'req', t:`${r.hospital_name} · ${r.department_name}`, s:[r.ref_no, r.contact_name, r.email, r.province, (REG_ST[r.status] || [r.status])[0]].filter(Boolean).join(' · '), go:['requests', { regFilter:r.status }] })),
     S.pays.map(p => { const d = deptOf(p.department_id); return { g:'การชำระเงิน', i:'rcpt', t:`${p.receipt_no || p.ref_no || 'ชำระ'} · ฿${money(p.amount)}`, s:[d ? d.name : p.department_label, thDate(p.paid_at || p.created_at), (PAY_ST[payKey(p)] || [''])[0]].filter(Boolean).join(' · '), k:[p.payer_name, p.gateway_ref].join(' '), go:['payments', { payFilter:payKey(p) }] }; }));
   const el = document.createElement('div'); el.className = 'cmdk';
   el.innerHTML = `<div><div class="ci">${ic('search')}<input id="ckQ" placeholder="ค้นหาหน้า โรงพยาบาล แผนก เลขที่ใบเสร็จ…" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div><ul id="ckL"></ul><div class="ft"><span><kbd>↑</kbd> <kbd>↓</kbd> เลือก</span><span><kbd>Enter</kbd> เปิด</span></div></div>`;
@@ -1465,6 +1465,7 @@ function vRequests(){
             <div><span>โทร / อีเมล</span>${esc(r.phone||'-')} · ${esc(r.email)}</div>
             <div><span>แพ็กเกจที่สนใจ</span>${esc((planOf(r.plan_id) || {}).name || '-')}${r.staff_count ? ` · บุคลากร ${esc(r.staff_count)} คน` : ''}</div>
             <div><span>เลขผู้เสียภาษี</span>${esc(r.tax_id || '-')}</div>
+            ${r.province ? `<div><span>ที่ตั้ง</span>${r.province === 'กรุงเทพมหานคร' ? `แขวง${esc(r.tambon || '-')} เขต${esc(r.amphoe || '-')}` : `ต.${esc(r.tambon || '-')} อ.${esc(r.amphoe || '-')}`} จ.${esc(r.province)}</div>` : ''}
             <div><span>วันที่สมัคร</span>${thDate(r.created_at)}${r.source === 'app' ? ' · สมัครผ่านแอป' : ''}${r.reviewed_at?` · ตรวจเมื่อ ${thDate(r.reviewed_at)}`:''}</div>
             ${r.note?`<div><span>หมายเหตุ</span>${esc(r.note)}</div>`:''}</div></div>
         ${r.status==='pending' ? `<div class="act"><select data-h="${r.id}"><option value="">สร้างโรงพยาบาลใหม่</option>${hospOpts}</select>
