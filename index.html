@@ -360,7 +360,7 @@ async function loadAll(){
     sb.from('registrations').select('*').order('created_at', { ascending:false }),
     sb.from('plans').select('*').order('sort').order('created_at'),
     sb.from('v_subscriptions').select('*'),
-    sb.from('payments').select('*').order('paid_at', { ascending:false }).limit(1000),
+    sb.from('payments').select('id,department_id,department_label,plan_id,plan_label,amount,method,ref_no,slip_url,has_slip,payer_name,source,paid_at,period_start,period_end,status,note,reviewed_at,created_at').order('paid_at', { ascending:false }).limit(1000),
     sb.from('billing_settings').select('*').eq('id', 1).maybeSingle()
   ]);
   const bad = r.find(x => x.error); if (bad) toast(errTh(bad.error));
@@ -1284,15 +1284,22 @@ function vPayments(){
         return `<tr><td data-l="วันที่ชำระ">${thDate(p.paid_at)}</td>
           <td data-l="แผนก"><div><b>${esc(d ? d.name : (p.department_label || '(ลบแล้ว)'))}</b>${d ? `<div class="mut">${esc((hospOf(d.hospital_id) || {}).name || '')}</div>` : ''}</div></td>
           <td data-l="แพ็กเกจ">${esc(p.plan_label || pl?.name || '—')}</td><td data-l="ยอด" class="num"><b>${money(p.amount)}</b></td>
-          <td data-l="ช่องทาง">${PAY_M[p.method] || esc(p.method)}${p.ref_no ? `<div class="mut">${esc(p.ref_no)}</div>` : ''}</td>
+          <td data-l="ช่องทาง">${PAY_M[p.method] || esc(p.method)}${p.source === 'app' ? ' <span class="pill info">แจ้งจากแอป</span>' : ''}${p.ref_no ? `<div class="mut">${esc(p.ref_no)}</div>` : ''}${p.payer_name ? `<div class="mut">${esc(p.payer_name)}</div>` : ''}</td>
           <td data-l="รอบบริการ">${p.period_start ? `${thDate(p.period_start)} – ${thDate(p.period_end)}` : '—'}</td>
           <td data-l="สถานะ">${pill(PAY_ST, p.status)}${p.note ? `<div class="mut">${esc(p.note)}</div>` : ''}</td>
-          <td class="ac">${/^https:\/\//.test(p.slip_url || '') ? `<a class="btn sm line" href="${esc(p.slip_url)}" target="_blank" rel="noopener">สลิป</a>` : ''}
+          <td class="ac">${p.has_slip ? `<button class="btn sm line" data-slip="${p.id}">สลิป</button>` : ''}
             ${p.status === 'pending' ? `<button class="btn sm green" data-ok="${p.id}">อนุมัติ</button><button class="btn sm red" data-no="${p.id}">ไม่อนุมัติ</button>` : ''}</td></tr>`; }).join('')
         || '<tr><td colspan="8" class="empty">ไม่มีรายการ</td></tr>'}</tbody></table></div></div>`;
   const M = $id('main');
   $id('btnRec').onclick = () => recordPay();
   M.querySelectorAll('[data-f]').forEach(x => x.onclick = () => { S.payFilter = x.dataset.f; render(); });
+  M.querySelectorAll('[data-slip]').forEach(x => x.onclick = async () => { x.disabled = true;
+    const { data, error } = await sb.from('payments').select('slip_data,slip_url').eq('id', x.dataset.slip).single(); x.disabled = false;
+    if (error) return toast(errTh(error));
+    const src = /^data:image\/(jpeg|png|webp);base64,/.test(data.slip_data || '') ? data.slip_data : /^https:\/\//.test(data.slip_url || '') ? data.slip_url : '';
+    if (!src) return toast('ไม่พบสลิป');
+    const m = modal(`<h3>สลิปการโอน</h3><img src="${esc(src)}" alt="" style="width:100%;border-radius:12px;border:1px solid var(--line)">
+      <div class="acts"><button class="btn ghost" data-x>ปิด</button></div>`); m.querySelector('[data-x]').onclick = () => m.remove(); });
   M.querySelectorAll('[data-ok]').forEach(x => x.onclick = async () => { const p = S.pays.find(y => y.id === x.dataset.ok), d = deptOf(p.department_id), r = predictEnd(subOf(p.department_id), planOf(p.plan_id));
     if (!d || !planOf(p.plan_id)) return toast('รายการนี้ไม่มีแผนกหรือแพ็กเกจ');
     if (!await confirmBox('อนุมัติการชำระเงิน?', `${esc(deptLabel(d))}<br>฿${money(p.amount)} · ${esc(planOf(p.plan_id).name)}${r ? `<br>ต่ออายุ <b>${thDate(r.start)} – ${thDate(r.end)}</b>` : ''}`, 'อนุมัติ')) return;
