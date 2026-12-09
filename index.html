@@ -129,6 +129,10 @@ th{color:var(--mut);font-weight:500;font-size:13px}
 .modal h3{font-size:18px;margin-bottom:6px}
 .modal .sub{color:var(--mut);font-size:13px;margin-bottom:14px}
 .modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+.sh-line{border:1px solid #bbf7d0;background:#f0fdf4;border-radius:12px;padding:10px 12px 8px;margin-bottom:10px}.sh-lh{font-weight:700;font-size:14px;margin-bottom:8px}.sh-lh small{color:var(--mut);font-weight:500;margin-left:6px}
+.sh-lr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sh-lr .f{margin-bottom:6px}.sh-ln{color:var(--mut);font-size:12px}
+:root.dk .sh-line,.dk .sh-line{background:rgba(6,199,85,.08);border-color:rgba(6,199,85,.35)}
+@media (max-width:600px){.sh-lr{grid-template-columns:1fr}}
 .tpl{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:8px 0 14px}
 .tpl button{aspect-ratio:1;border-radius:14px;background:#f8fafc;border:2px solid var(--line);padding:6px}
 .tpl button.on{border-color:var(--pri)}
@@ -795,6 +799,8 @@ const deptOf = id => S.departments.find(d => d.id===id);
 
 /* ทางเข้า 2 ทาง: Hospital-Admin/ = แอดมินแอพ (เข้าสู่ระบบเท่านั้น) · Hospital-Admin/apply/ หรือ ?apply = ผู้สมัครใหม่ (สมัคร + ตรวจสถานะ) */
 const APPLY = /[?&]apply(=|&|$)/.test(location.search) || /\/apply\/?$/.test(location.pathname);
+/* LINE OA: ลิงก์สมัครจากบอทมีรหัสเฉพาะคน (?apply&lt=…) → จำไว้ ผูกกับคำขอหลังส่ง แล้วเอาออกจากแถบที่อยู่ */
+const LINE_LT = (() => { try { const m = /[?&]lt=([0-9a-f-]{36})(?:&|$)/i.exec(location.search); if (m) { sessionStorage.setItem('su_lt', m[1]); history.replaceState(null, '', location.pathname + location.search.replace(/[?&]lt=[^&]*/i, '').replace(/^&/, '?') + location.hash); } return sessionStorage.getItem('su_lt') || ''; } catch (e) { return ''; } })();
 if (APPLY) { try { document.title = 'สมัครใช้งานโปรแกรมจัดตารางเวรพยาบาล'; document.documentElement.classList.add('apply');
   const q = id => document.getElementById(id);
   q('abTitle').textContent = 'ระบบจัดตารางเวรพยาบาล';
@@ -1715,6 +1721,7 @@ function vRequests(){
             ${r.province ? `<div><span>ที่ตั้ง</span>${r.province === 'กรุงเทพมหานคร' ? `แขวง${esc(r.tambon || '-')} เขต${esc(r.amphoe || '-')}` : `ต.${esc(r.tambon || '-')} อ.${esc(r.amphoe || '-')}`} จ.${esc(r.province)}</div>` : ''}
             <div><span>วันที่สมัคร</span>${thDate(r.created_at)}${r.source === 'app' ? ' · สมัครผ่านแอป' : ''}${r.reviewed_at?` · ตรวจเมื่อ ${thDate(r.reviewed_at)}`:''}</div>
             ${r.note?`<div><span>หมายเหตุ</span>${esc(r.note)}</div>`:''}
+            ${r.line_user_id ? '<div><span>LINE</span><b style="color:#06c755">✓ ผูกกับ LINE แล้ว</b></div>' : ''}
             ${(() => { const ps = (S.pays || []).filter(x => x.registration_id === r.id); if (!ps.length) return r.status === 'pending' ? '<div><span>การชำระเงิน</span><small style="color:var(--mut)">ยังไม่ได้ชำระ</small></div>' : '';
               return ps.map(x => `<div><span>การชำระเงิน</span>฿${money(x.amount)} · ${x.status === 'approved' ? '<b style="color:#16a34a">อนุมัติแล้ว</b>' : x.verify_status === 'ok' ? '<b style="color:#16a34a">✅ ตรวจสลิปผ่าน</b>' : x.verify_status === 'fail' ? '<b style="color:#dc2626">❌ ตรวจสลิปไม่ผ่าน</b>' : x.verify_status === 'error' ? '<b style="color:#b45309">⚠️ ตรวจอัตโนมัติไม่ได้ — ตรวจเอง</b>' : x.status === 'pending' ? '<b style="color:#b45309">กำลังตรวจสลิป</b>' : esc(x.status)}${x.verify_note ? ` · <small>${esc(x.verify_note)}</small>` : ''}${x.ref_no ? ` · อ้างอิง ${esc(x.ref_no)}` : ''}${x.payer_name ? ` · ${esc(x.payer_name)}` : ''} <button class="btn sm line" data-rslip="${x.id}">ดูสลิป</button></div>`).join(''); })()}
             ${r.pw_secret ? `<div><span>รหัสผ่านอีเมล</span><span class="regpw" data-pwv="${r.id}">••••••••</span> <button class="btn sm line" data-pws="${r.id}">แสดง</button> <button class="btn sm ghost" data-pwd="${r.id}" title="ลบถาวรทันที">ลบรหัส</button> <small style="color:var(--mut)">${r.pw_viewed_at ? `⏱ เปิดดูแล้ว · ลบถาวรเวลา ${new Date(new Date(r.pw_viewed_at).getTime() + 3600000).toLocaleTimeString('th-TH', { timeZone:'Asia/Bangkok', hour:'2-digit', minute:'2-digit' })} น.` : 'เปิดดูครั้งแรกแล้วจะลบถาวรภายใน 60 นาที'}</small></div>` : (r.pw_viewed_at || r.pw_consent_at ? `<div><span>รหัสผ่านอีเมล</span><small style="color:var(--mut)">ลบถาวรแล้ว</small></div>` : '')}</div></div>
@@ -2036,28 +2043,47 @@ function shareDept(d, fresh){
   if (!d) return;
   const h = hospOf(d.hospital_id) || {}, s = subOf(d.id), b = S.bset || {};
   const link = b.app_url || d.nurse_app_url || '';
-  const useCode = !!b.app_url;
+  const useCode = !!b.app_url || !!d.code;   /* แผนกต้องใส่รหัสยืนยันหน่วยงานครั้งแรกเสมอ */
   const st = s ? (s.effective_status === 'trial' ? `ทดลองใช้ฟรีถึง ${thDate(s.end_at)}` : s.end_at ? `ใช้งานได้ถึง ${thDate(s.end_at)}` : 'ใช้งานได้') : '';
   const text = [
     `เรียน ${d.contact_name || 'หัวหน้าหอผู้ป่วย'}`,
     `${d.name} · ${h.name || ''} เปิดใช้งานระบบจัดตารางเวรพยาบาลเรียบร้อยแล้ว`,
     '',
     link ? `ลิงก์แอป: ${link}` : '',
-    useCode ? `รหัสหน่วยงาน: ${d.code}` : '',
+    useCode ? `รหัสยืนยันหน่วยงาน: ${d.code}` : '',
     st,
     '',
-    useCode ? 'เริ่มใช้งาน: เปิดลิงก์ → ใส่รหัสหน่วยงาน → เข้าสู่ระบบด้วยบัญชีผู้ดูแลที่ได้รับ' : 'เริ่มใช้งาน: เปิดลิงก์ → เข้าสู่ระบบด้วยบัญชีผู้ดูแลที่ได้รับ'
+    useCode ? 'เริ่มใช้งาน: เปิดลิงก์ → ใส่รหัสยืนยันหน่วยงาน → เข้าสู่ระบบด้วยชื่อผู้ใช้และรหัสผ่านที่ได้รับ' : 'เริ่มใช้งาน: เปิดลิงก์ → เข้าสู่ระบบด้วยบัญชีผู้ดูแลที่ได้รับ'
   ].filter((x, i, a) => x !== '' || (a[i - 1] !== '' && i > 0)).join('\n').trim();
+  const lineReg = (S.regs || []).find(r => r.department_id === d.id && r.line_user_id);
   const chk = [[deptConnected(d), 'เชื่อมต่อฐานข้อมูลแผนก'], [!!link, b.app_url ? 'ลิงก์แอป' : 'ลิงก์โปรแกรมของแผนก'], [!!(d.contact_email || d.contact_phone), 'ข้อมูลผู้ติดต่อ'], [!!s && ['trial','active'].includes(s.effective_status), 'การสมัครใช้งาน']];
   const m = modal(`<h3>${fresh ? '✅ อนุมัติแล้ว · รับแผนกใหม่' : 'ส่งข้อมูลให้แผนก'}</h3><div class="sub">${esc(deptLabel(d))}</div>
     <div class="chk">${chk.map(([ok, t]) => `<span class="pill ${ok ? 'ok' : 'warn'}">${ok ? '✓' : '!'} ${t}</span>`).join('')}</div>
     <div class="f"><label>ข้อความ</label><textarea id="shT" rows="9">${esc(text)}</textarea></div>
-    <div class="acts">${!deptConnected(d) ? '<button class="btn line" data-cn>ตั้งค่าการเชื่อมต่อ</button>' : ''}
+    ${lineReg ? `<div class="sh-line"><div class="sh-lh">💬 ส่งทาง LINE ของผู้สมัคร <small>${esc(lineReg.ref_no || '')}</small></div>
+      <div class="sh-lr"><div class="f"><label>ชื่อผู้ใช้</label><input id="shU" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="f"><label>รหัสผ่าน</label><input id="shP" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
+      <small class="sh-ln">ส่งพร้อมข้อความด้านบน · ระบบไม่เก็บรหัสผ่าน</small></div>` : ''}
+    <div class="acts">${!deptConnected(d) ? '<button class="btn line" data-cn>ตั้งค่าการเชื่อมต่อ</button>' : ''}${lineReg ? '<button class="btn green" data-ln>ส่งทาง LINE</button>' : ''}
       ${d.contact_email ? `<a class="btn line" data-ml href="#">ส่งอีเมล</a>` : ''}
       <button class="btn ghost" data-x>ปิด</button><button class="btn" data-cp>คัดลอกข้อความ</button></div>`, true);
   m.querySelector('[data-x]').onclick = () => m.remove();
   m.querySelector('[data-cp]').onclick = async () => { const t = m.querySelector('#shT'); try { await navigator.clipboard.writeText(t.value); toast('คัดลอกแล้ว'); } catch (e) { t.select(); document.execCommand('copy'); toast('คัดลอกแล้ว'); } };
   if (m.querySelector('[data-cn]')) m.querySelector('[data-cn]').onclick = () => { m.remove(); editDept(d, hospOf(d.hospital_id)); };
+  if (m.querySelector('[data-ln]')) m.querySelector('[data-ln]').onclick = async e => {
+    const btn = e.currentTarget, u = m.querySelector('#shU').value.trim(), pw = m.querySelector('#shP').value.trim();
+    if (!u || !pw) return toast('กรอกชื่อผู้ใช้และรหัสผ่าน');
+    if (!deptConnected(d) || !link) return toast('ตั้งค่าการเชื่อมต่อและลิงก์โปรแกรมก่อน');
+    const msg = `${m.querySelector('#shT').value.trim()}\n\nชื่อผู้ใช้: ${u}\nรหัสผ่าน: ${pw}\n\n🔐 กรุณาเปลี่ยนรหัสผ่านหลังเข้าระบบครั้งแรก`;
+    if (!await confirmBox('ส่งข้อมูลเข้าใช้งานทาง LINE', `ส่งถึงผู้สมัคร ${esc(lineReg.contact_name || '')} (${esc(lineReg.ref_no || '')})`, 'ส่ง')) return;
+    btn.disabled = true; btn.textContent = '⏳ กำลังส่ง…';
+    try { const { data:{ session } } = await sb.auth.getSession();
+      const r = await fetch(SUPABASE_URL + '/functions/v1/line-oa', { method:'POST', headers:{ 'Content-Type':'application/json', apikey:SUPABASE_KEY, Authorization:'Bearer ' + (session && session.access_token) }, body:JSON.stringify({ action:'send', dept_id:d.id, text:msg }) });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || !j.ok) throw new Error((j && (j.error === 'no_line' ? 'ผู้สมัครยังไม่ได้เพิ่มเพื่อน หรือบล็อก LINE แล้ว' : j.line === 'not_configured' ? 'ยังไม่ได้ตั้งค่า LINE OA' : (j.error || j.line))) || ('HTTP ' + r.status));
+      m.querySelector('#shP').value = ''; toast('ส่งทาง LINE แล้ว'); btn.textContent = '✓ ส่งแล้ว';
+    } catch (err) { btn.disabled = false; btn.textContent = 'ส่งทาง LINE'; toast('ส่งไม่สำเร็จ: ' + err.message); }
+  };
   if (m.querySelector('[data-ml]')) m.querySelector('[data-ml]').onclick = e => { e.preventDefault();
     location.href = `mailto:${encodeURIComponent(d.contact_email)}?subject=${encodeURIComponent('เปิดใช้งานระบบจัดตารางเวรพยาบาล · ' + d.name)}&body=${encodeURIComponent(m.querySelector('#shT').value)}`; };
 }
@@ -2831,6 +2857,7 @@ function suStep2(){
     SU.busy = false;
     if (error) { b.disabled = false; b.textContent = 'ส่งคำขอสมัครใช้งาน'; const k = Object.keys(SU_ERR).find(x => String(error.message || '').includes(x)); return suErr(k ? SU_ERR[k] : 'ส่งไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); }
     f.password = f.password2 = '';
+    if (LINE_LT && data && data.ref) { try { await sb.rpc('app_signup_line', { p_ref:data.ref, p_email:f.email, p_lt:LINE_LT }); sessionStorage.removeItem('su_lt'); } catch (e) {} }
     suDone(data && data.ref);
   };
   window.scrollTo(0, 0);
