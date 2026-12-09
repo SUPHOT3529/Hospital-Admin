@@ -503,6 +503,14 @@ html.dk .logo{background:#e5e7eb}
 .su-adv{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:10px 12px;font-size:13px;margin:4px 0 8px}.su-adv ul{margin:6px 0 0 18px;padding:0}.su-adv li{margin:2px 0}
 html.dk .su-adv{background:#431407;border-color:#7c2d12;color:#fed7aa}
 .su-sec{font-size:12.5px;font-weight:700;color:var(--pri);margin:8px 0 6px}
+.su-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}.su-chips:empty{display:none}
+.su-chip{border:1px solid var(--line);background:var(--bg);color:var(--txt);border-radius:999px;padding:5px 11px;font-size:12.5px;line-height:1.3;cursor:pointer}
+.su-chip.on{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 12%,transparent);color:var(--pri);font-weight:700}
+.su-chip.warn{border-color:#f59e0b;background:#fffbeb;color:#92400e}.su-other{margin-top:6px}
+#suMailHint{margin-top:-4px}
+.su-pw{position:relative}.su-pw input{padding-right:44px}.su-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer;border-radius:8px}
+.su-eye svg{width:20px;height:20px}.su-eye.on{color:var(--pri)}
+.su-tip{font-size:12.5px;color:#15803d;margin:-2px 0 10px}.su-draft{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.su-draft .link{padding:0}
 .su-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .su-back{align-self:center;margin-top:8px}
 .su-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:4px 0 10px}
@@ -1728,7 +1736,9 @@ function vRequests(){
         ${r.status==='pending' ? `<div class="act"><select data-h="${r.id}"><option value="">สร้างโรงพยาบาลใหม่</option>${hospOpts}</select>
           <button class="btn sm green" data-ok="${r.id}">อนุมัติ</button><button class="btn sm red" data-no="${r.id}">ไม่อนุมัติ</button><button class="btn sm ghost" data-rdel="${r.id}">ลบ</button></div>` : `<div class="act"><button class="btn sm ghost" data-rdel="${r.id}">ลบคำขอ</button></div>`}
       </div>`).join('') || '<div class="card empty">ไม่มีรายการ</div>'}`;
-  list.forEach(r => { const m = S.hospitals.find(h => h.name.trim().toLowerCase()===r.hospital_name.trim().toLowerCase()); const sel = $(`[data-h="${r.id}"]`); if (sel && m) sel.value = m.id; });
+  /* จับคู่โรงพยาบาลเดิม (กฎเดียวกับ approve_registration): เลขผู้เสียภาษี → ชื่อหลังตัด "โรงพยาบาล"/"รพ." และช่องว่าง */
+  const nH = t => String(t || '').trim().toLowerCase().replace(/^(โรงพยาบาล|รพ\.?)\s*/, '').replace(/[\s.]+/g, ''), nT = t => String(t || '').replace(/\D/g, '');
+  list.forEach(r => { const tx = nT(r.tax_id); const m = (tx.length >= 10 && S.hospitals.find(h => nT(h.tax_id) === tx)) || S.hospitals.find(h => nH(h.name) === nH(r.hospital_name)); const sel = $(`[data-h="${r.id}"]`); if (sel && m) sel.value = m.id; });
   const M = $id('main');
   M.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { S.regFilter = b.dataset.f; render(); });
   M.querySelectorAll('[data-pws]').forEach(b => b.onclick = async () => { const v = M.querySelector(`[data-pwv="${b.dataset.pws}"]`);
@@ -2768,45 +2778,94 @@ const thGeo = () => { if (TH_GEO) return TH_GEO; const m = new Map();
   return (TH_GEO = m); };
 const thSort = a => a.slice().sort((x, y) => x.localeCompare(y, 'th'));
 const SU_ERR = { bad_password:'กรอกรหัสผ่านอีเมล (6–128 ตัวอักษร)', pw_mismatch:'ยืนยันรหัสผ่านอีเมลไม่ตรงกัน', no_pw_consent:'กรุณายินยอมให้ใช้บัญชีอีเมลเพื่อเปิดใช้งาน', bad_hospital:'กรอกชื่อโรงพยาบาล (อย่างน้อย 3 ตัวอักษร)', bad_department:'กรอกชื่อแผนก / หอผู้ป่วย', bad_contact:'กรอกชื่อ-นามสกุลผู้ติดต่อ', bad_email:'อีเมลไม่ถูกต้อง',
-  bad_phone:'เบอร์โทรศัพท์ไม่ถูกต้อง (9–10 หลัก)', bad_tax:'เลขประจำตัวผู้เสียภาษีต้องมี 13 หลัก', no_consent:'กรุณายอมรับเงื่อนไขการใช้บริการ', bad_location:'เลือกจังหวัด อำเภอ และตำบลให้ครบ',
+  bad_phone:'เบอร์โทรศัพท์ไม่ถูกต้อง (9–10 หลัก)', bad_tax:'เลขประจำตัวผู้เสียภาษีไม่ถูกต้อง (13 หลัก)', no_consent:'กรุณายอมรับเงื่อนไขการใช้บริการ', bad_location:'เลือกจังหวัด อำเภอ และตำบลให้ครบ',
   duplicate:'มีคำขอของหน่วยงานนี้รอตรวจสอบอยู่แล้ว', rate_limited:'ส่งคำขอบ่อยเกินไป ลองใหม่ภายหลัง' };
 const suIv = p => p.interval === 'month' ? (p.count > 1 ? `${p.count} เดือน` : '1 เดือน') : (p.count > 1 ? `${p.count} ปี` : '1 ปี');
 let SU = null;
 function suOpen(){
   SU = { f:{ hospital:'', department:'', staff:'', contact:'', position:'', phone:'', email:'', password:'', password2:'', pw_consent:false, plan_id:'', tax_id:'', consent:false, province:'', amphoe:'', tambon:'' }, info:{ plans:[], trial_days:30 }, busy:false };
-  setAuthMode('signup'); suStep1();
+  suDraftLoad(); setAuthMode('signup'); suStep1();
   sb.rpc('app_public_info').then(({ data }) => { if (!SU || !data) return; SU.info = data;
     if (!SU.f.plan_id && data.plans && data.plans.length) SU.f.plan_id = (data.plans.find(p => p.interval === 'year') || data.plans[0]).id; }).catch(() => {});
 }
 function suClose(){ SU = null; $id('suBox').innerHTML = ''; suExit(); }
+/* ---------- ตัวช่วยกรอกหน้าสมัคร (.d1) ---------- */
+const SU_DEPTS = [['หอผู้ป่วยใน', ['อายุรกรรมชาย','อายุรกรรมหญิง','ศัลยกรรมชาย','ศัลยกรรมหญิง','ศัลยกรรมกระดูก','กุมารเวชกรรม','สูติกรรม / หลังคลอด','นรีเวชกรรม','หู คอ จมูก / จักษุ','จิตเวช','หอผู้ป่วยพิเศษ','ผู้ป่วยระยะกลาง (IMC)']],
+  ['หอผู้ป่วยวิกฤต', ['ICU อายุรกรรม','ICU ศัลยกรรม','CCU โรคหัวใจ','ทารกแรกเกิดป่วย (NICU / SNB)']],
+  ['หน่วยบริการ', ['อุบัติเหตุและฉุกเฉิน (ER)','ผู้ป่วยนอก (OPD)','ห้องคลอด','ห้องผ่าตัด (OR)','วิสัญญี','ไตเทียม']]];
+const SU_POS = ['หัวหน้าหอผู้ป่วย','ผู้ช่วยหัวหน้าหอผู้ป่วย','หัวหน้างาน / หัวหน้าแผนก','หัวหน้าพยาบาล','รองหัวหน้าพยาบาล','พยาบาลวิชาชีพ','เจ้าหน้าที่ธุรการ / IT'];
+const SU_STAFF = [['≤ 20', 20], ['21–30', 30], ['31–40', 40], ['มากกว่า 40', 50]];
+const SU_MAIL = ['gmail.com','hotmail.com','outlook.com','icloud.com','yahoo.com'];
+const SU_TYPO = { 'gmial.com':'gmail.com','gmai.com':'gmail.com','gamil.com':'gmail.com','gmail.co':'gmail.com','gmail.con':'gmail.com','gmal.com':'gmail.com','gnail.com':'gmail.com','hotmial.com':'hotmail.com','hotmai.com':'hotmail.com','hotmail.co':'hotmail.com','outlok.com':'outlook.com','yahoo.co':'yahoo.com','icloud.co':'icloud.com' };
+const SU_DRAFT = 'su_draft', SU_KEEP = ['hospital','department','staff','contact','position','phone','email','tax_id','province','amphoe','tambon','plan_id'];
+function suDraftSave(){ try { if (!SU) return; const o = {}; SU_KEEP.forEach(k => o[k] = SU.f[k]); localStorage.setItem(SU_DRAFT, JSON.stringify({ t:Date.now(), f:o })); } catch (e) {} }
+function suDraftLoad(){ try { const j = JSON.parse(localStorage.getItem(SU_DRAFT) || 'null'); if (!j || !j.f || Date.now() - j.t > 30 * 864e5) return;
+  SU_KEEP.forEach(k => { if (typeof j.f[k] === 'string') SU.f[k] = j.f[k]; }); SU.draft = true; } catch (e) {} }
+function suDraftClear(){ try { localStorage.removeItem(SU_DRAFT); } catch (e) {} }
+const suPhoneFmt = v => { const d = String(v).replace(/\D/g, '').slice(0, 10); if (/^0[689]/.test(d)) return d.replace(/^(\d{3})(\d{1,3})?(\d{1,4})?$/, (m, a, b, c) => [a, b, c].filter(Boolean).join('-'));
+  return d.replace(/^(\d{2})(\d{1,3})?(\d{1,4})?$/, (m, a, b, c) => [a, b, c].filter(Boolean).join('-')); };
+const suTaxFmt = v => { const d = String(v).replace(/\D/g, '').slice(0, 13), p = [1, 4, 5, 2, 1]; let o = [], i = 0; for (const n of p) { if (i >= d.length) break; o.push(d.slice(i, i + n)); i += n; } return o.join('-'); };
+const suTaxOk = v => { const d = String(v).replace(/\D/g, ''); if (d.length !== 13) return false; let s = 0; for (let i = 0; i < 12; i++) s += +d[i] * (13 - i); return (11 - s % 11) % 10 === +d[12]; };
+/* แพ็กเกจที่พอดีจำนวนบุคลากร: ผู้ใช้สูงสุด ≥ จำนวนคน และน้อยที่สุด · รายปีก่อน */
+function suPlanFor(n, plans){ const ok = plans.filter(p => !p.max_users || p.max_users >= n);
+  const yr = p => p.interval === 'year' ? 0 : 1, cap = p => p.max_users || 1e9;
+  if (!ok.length) return plans.slice().sort((a, b) => (cap(b) - cap(a)) || (yr(a) - yr(b)))[0];   /* เกินทุกแพ็กเกจ → ใหญ่สุด */
+  return ok.sort((a, b) => (cap(a) - cap(b)) || (yr(a) - yr(b)))[0]; }
+/* ดรอปดาวน์ + อื่นๆ (พิมพ์เอง) */
+function suPick(k, label, req, groups, ph){ const cur = SU.f[k] || '', flat = groups.flatMap(g => Array.isArray(g) ? g[1] : [g]), other = !!cur && !flat.includes(cur);
+  const opt = v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`;
+  return `<div class="f"><label for="su_${k}">${label}${req ? ' <em class="su-req">*</em>' : ''}</label>
+    <select id="su_${k}" data-pk="${k}"><option value="">${ph}</option>${groups.map(g => Array.isArray(g) ? `<optgroup label="${esc(g[0])}">${g[1].map(opt).join('')}</optgroup>` : opt(g)).join('')}<option value="__o"${other ? ' selected' : ''}>อื่นๆ (พิมพ์เอง)</option></select>
+    <input id="su_${k}_o" data-k="${k}" class="su-other${other ? '' : ' hidden'}" value="${other ? esc(cur) : ''}" maxlength="150" placeholder="พิมพ์${label}" aria-label="${label} (พิมพ์เอง)"></div>`; }
 const suFld = (k, label, req, attrs) => `<div class="f"><label for="su_${k}">${label}${req ? ' <em class="su-req">*</em>' : ''}</label><input id="su_${k}" data-k="${k}" value="${esc(SU.f[k])}" ${attrs || ''}></div>`;
+const suPw = (k, label) => `<div class="f"><label for="su_${k}">${label} <em class="su-req">*</em></label><div class="su-pw"><input id="su_${k}" data-k="${k}" value="${esc(SU.f[k])}" type="password" maxlength="128" autocomplete="off"><button type="button" class="su-eye" data-eye="su_${k}" aria-label="แสดงรหัสผ่าน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>`;
 const suHead = n => `<div class="su-steps"><i class="on"></i><i class="${n > 1 ? 'on' : ''}"></i></div><small class="su-stl">ขั้นที่ ${n} จาก 2 · ${n === 1 ? 'ข้อมูลหน่วยงาน' : 'แพ็กเกจและยืนยัน'}</small>`;
 function suErr(t){ const e = $id('suErr'); if (e) e.innerHTML = t ? `<div class="msg err">${esc(t)}</div>` : ''; }
-function suBind(){ $id('suBox').querySelectorAll('[data-k]').forEach(i => i.addEventListener(i.type === 'checkbox' ? 'change' : 'input', () => { SU.f[i.dataset.k] = i.type === 'checkbox' ? i.checked : i.value; suErr(''); })); }
+function suBind(){ const B = $id('suBox');
+  B.querySelectorAll('[data-k]').forEach(i => i.addEventListener(i.type === 'checkbox' ? 'change' : 'input', () => {
+    const k = i.dataset.k; if (k === 'phone') i.value = suPhoneFmt(i.value); else if (k === 'tax_id') i.value = suTaxFmt(i.value); else if (k === 'staff') i.value = i.value.replace(/\D/g, '').slice(0, 4);
+    SU.f[k] = i.type === 'checkbox' ? i.checked : i.value; suErr(''); if (k === 'staff') { SU.planManual = false; suStaffPaint(); } if (k === 'email') suMailHint(); suDraftSave(); }));
+  B.querySelectorAll('[data-pk]').forEach(sl => sl.onchange = () => { const k = sl.dataset.pk, o = B.querySelector(`#su_${k}_o`);   /* ดรอปดาวน์ · อื่นๆ = พิมพ์เอง */
+    if (sl.value === '__o') { o.classList.remove('hidden'); SU.f[k] = o.value; setTimeout(() => o.focus(), 30); } else { o.classList.add('hidden'); o.value = ''; SU.f[k] = sl.value; }
+    suErr(''); suDraftSave(); });
+  B.querySelectorAll('[data-eye]').forEach(b => b.onclick = () => { const i = B.querySelector('#' + b.dataset.eye), show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.classList.toggle('on', show); b.setAttribute('aria-label', show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'); });
+}
+function suStaffPaint(){ const n = +String(SU.f.staff || '').replace(/\D/g, '') || 0; document.querySelectorAll('[data-st]').forEach(b => { const v = +b.dataset.st, lo = v === 20 ? 0 : v === 50 ? 41 : v - 9; b.classList.toggle('on', !!n && n >= lo && (v === 50 || n <= v)); }); }
+function suMailHint(){ const el = $id('suMailHint'); if (!el) return; const v = String(SU.f.email || '').trim().toLowerCase(), at = v.indexOf('@');
+  const dom = at < 0 ? '' : v.slice(at + 1), user = at < 0 ? v : v.slice(0, at), fix = SU_TYPO[dom];
+  if (fix) { el.innerHTML = `<button type="button" class="su-chip warn" data-mail="${esc(user + '@' + fix)}">หมายถึง <b>${esc(user + '@' + fix)}</b> ใช่ไหม? แตะเพื่อแก้</button>`; }
+  else if (user && (at < 0 || (dom && !dom.includes('.')))) { const list = SU_MAIL.filter(d => !dom || d.startsWith(dom)); el.innerHTML = list.map(d => `<button type="button" class="su-chip" data-mail="${esc(user + '@' + d)}">@${d}</button>`).join(''); }
+  else el.innerHTML = '';
+  el.querySelectorAll('[data-mail]').forEach(b => b.onclick = () => { const i = $id('su_email'); i.value = SU.f.email = b.dataset.mail; el.innerHTML = ''; suErr(''); suDraftSave(); }); }
+
 function suStep1(){
   const B = $id('suBox'), f = SU.f;
   B.innerHTML = `${suHead(1)}<p class="su-lead">กรอกข้อมูลหน่วยงาน ผู้ให้บริการจะตรวจสอบ และส่ง <b>ลิงก์โปรแกรม</b> กับ <b>รหัสเข้าใช้งาน</b> ทางอีเมลหลังชำระเงิน</p>
     <div class="su-sec">หน่วยงาน</div>
     ${suFld('hospital', 'โรงพยาบาล', true, 'maxlength="150" autocomplete="organization" placeholder="พิมพ์ชื่อโรงพยาบาล"')}
-    ${suFld('department', 'แผนก / หอผู้ป่วย', true, 'maxlength="150" placeholder="ชื่อแผนก / หอผู้ป่วย"')}
+    ${suPick('department', 'แผนก / หอผู้ป่วย', true, SU_DEPTS, '— เลือกแผนก / หอผู้ป่วย —')}
     <div class="su-sec">ที่ตั้งหน่วยงาน</div>
     <div class="su-g3"><div class="f"><label for="su_pv">จังหวัด <em class="su-req">*</em></label><select id="su_pv" data-g="province"></select></div>
       <div class="f"><label for="su_am" data-gl="amphoe">อำเภอ <em class="su-req">*</em></label><select id="su_am" data-g="amphoe"></select></div>
       <div class="f"><label for="su_tb" data-gl="tambon">ตำบล <em class="su-req">*</em></label><select id="su_tb" data-g="tambon"></select></div></div>
-    ${suFld('staff', 'จำนวนบุคลากรโดยประมาณ', false, 'inputmode="numeric" maxlength="4"')}
+    <div class="f"><label for="su_staff">จำนวนบุคลากรโดยประมาณ</label><div class="su-chips">${SU_STAFF.map(([t, v]) => `<button type="button" class="su-chip" data-st="${v}">${t} คน</button>`).join('')}</div>
+      <input id="su_staff" data-k="staff" value="${esc(f.staff)}" inputmode="numeric" maxlength="4" aria-label="จำนวนบุคลากร (คน)" placeholder="หรือพิมพ์จำนวนคน"></div>
     <div class="su-sec">ผู้ติดต่อ</div>
-    <div class="row2">${suFld('contact', 'ชื่อ-นามสกุล', true, 'maxlength="120" autocomplete="name"')}${suFld('position', 'ตำแหน่ง', false, 'maxlength="100"')}</div>
-    <div class="row2">${suFld('phone', 'โทรศัพท์', true, 'inputmode="tel" maxlength="15" autocomplete="tel"')}${suFld('email', 'อีเมล', true, 'type="email" maxlength="150" autocomplete="email"')}</div>
+    <div class="row2">${suFld('contact', 'ชื่อ-นามสกุล', true, 'maxlength="120" autocomplete="name"')}${suPick('position', 'ตำแหน่ง', false, SU_POS, '— เลือกตำแหน่ง —')}</div>
+    <div class="row2">${suFld('phone', 'โทรศัพท์', true, 'inputmode="tel" maxlength="12" autocomplete="tel"')}<div>${suFld('email', 'อีเมล', true, 'type="email" maxlength="150" autocomplete="email" autocapitalize="off" spellcheck="false"')}<div class="su-chips" id="suMailHint"></div></div></div>
     <div class="su-sec">บัญชีอีเมลสำหรับเปิดใช้งาน</div>
     <div class="su-adv"><b>⚠️ แนะนำให้สมัครอีเมลใหม่สำหรับหน่วยงานโดยเฉพาะ</b> (เช่น Gmail ใหม่) แล้วใช้อีเมลนั้นในช่องอีเมลด้านบน
       <ul><li>ห้ามใช้อีเมลส่วนตัวหรืออีเมลหลักของโรงพยาบาล</li><li>ตั้งรหัสผ่านใหม่ที่ไม่ซ้ำกับบัญชีอื่น</li><li>ยังไม่ต้องเปิดยืนยันตัวตน 2 ขั้นตอน จนกว่าจะได้รับอีเมลเปิดใช้งาน</li><li>หลังเปิดใช้งานเสร็จ ควรเปลี่ยนรหัสผ่านอีเมล และเปิดยืนยันตัวตน 2 ขั้นตอน</li></ul></div>
     <p class="su-lead">ผู้ให้บริการใช้บัญชีอีเมลนี้สมัครและยืนยันฐานข้อมูล (Supabase) ของหน่วยงานท่าน · รหัสผ่านถูกเข้ารหัส ดูได้เฉพาะผู้ให้บริการ และลบถาวรภายใน 60 นาทีหลังผู้ให้บริการเปิดดู</p>
-    <div class="row2">${suFld('password', 'รหัสผ่านของอีเมลด้านบน', true, 'type="password" maxlength="128" autocomplete="off"')}${suFld('password2', 'ยืนยันรหัสผ่านอีเมล', true, 'type="password" maxlength="128" autocomplete="off"')}</div>
+    <div class="row2">${suPw('password', 'รหัสผ่านของอีเมลด้านบน')}${suPw('password2', 'ยืนยันรหัสผ่านอีเมล')}</div>
     <label class="su-ck"><input type="checkbox" data-k="pw_consent" ${SU.f.pw_consent ? 'checked' : ''}><span>ยินยอมให้ผู้ให้บริการใช้อีเมลและรหัสผ่านนี้ เพื่อสมัครและยืนยันบัญชีฐานข้อมูลของหน่วยงานเท่านั้น</span></label>
     <div id="suErr"></div>
     <button type="button" class="btn full" id="suNext">ถัดไป · เลือกแพ็กเกจ</button>
     <button type="button" class="link su-back" id="suBack">‹ กลับหน้าแรก</button>`;
-  suBind();
+  suBind(); suStaffPaint(); suMailHint();
+  B.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const i = $id('su_staff'); i.value = f.staff = b.dataset.st === '50' ? '50' : b.dataset.st; SU.planManual = false; suStaffPaint(); suErr(''); suDraftSave(); });
+  if (SU.draft) { SU.draft = false; const n = document.createElement('div'); n.className = 'msg ok su-draft'; n.innerHTML = 'กรอกต่อจากครั้งก่อน · <button type="button" class="link">ล้างข้อมูล</button>';
+    B.querySelector('.su-lead').after(n); n.querySelector('button').onclick = () => { suDraftClear(); const keep = SU.info; suOpen(); SU.info = keep; }; }
   const G = thGeo(), sel = k => B.querySelector(`[data-g="${k}"]`), bkk = () => f.province === 'กรุงเทพมหานคร';
   const opts = (el, list, cur, ph) => { el.innerHTML = `<option value="">${ph}</option>` + list.map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join(''); el.disabled = !list.length; };
   const geo = () => {
@@ -2814,9 +2873,9 @@ function suStep1(){
     const am = f.province && G.get(f.province); opts(sel('amphoe'), am ? thSort([...am.keys()]) : [], f.amphoe, f.province ? (bkk() ? '— เลือกเขต —' : '— เลือกอำเภอ —') : '— เลือกจังหวัดก่อน —');
     const tb = am && f.amphoe && am.get(f.amphoe); opts(sel('tambon'), tb ? thSort(tb) : [], f.tambon, f.amphoe ? (bkk() ? '— เลือกแขวง —' : '— เลือกตำบล —') : (bkk() ? '— เลือกเขตก่อน —' : '— เลือกอำเภอก่อน —'));
     B.querySelector('[data-gl="amphoe"]').innerHTML = (bkk() ? 'เขต' : 'อำเภอ') + ' <em class="su-req">*</em>'; B.querySelector('[data-gl="tambon"]').innerHTML = (bkk() ? 'แขวง' : 'ตำบล') + ' <em class="su-req">*</em>'; };
-  sel('province').onchange = e => { f.province = e.target.value; f.amphoe = f.tambon = ''; suErr(''); geo(); };
-  sel('amphoe').onchange = e => { f.amphoe = e.target.value; f.tambon = ''; suErr(''); geo(); };
-  sel('tambon').onchange = e => { f.tambon = e.target.value; suErr(''); };
+  sel('province').onchange = e => { f.province = e.target.value; f.amphoe = f.tambon = ''; suErr(''); geo(); suDraftSave(); };
+  sel('amphoe').onchange = e => { f.amphoe = e.target.value; f.tambon = ''; suErr(''); geo(); suDraftSave(); };
+  sel('tambon').onchange = e => { f.tambon = e.target.value; suErr(''); suDraftSave(); };
   geo();
   $id('suBack').onclick = suClose;
   $id('suNext').onclick = () => {
@@ -2835,8 +2894,10 @@ function suStep1(){
 }
 function suStep2(){
   const B = $id('suBox'), f = SU.f, plans = (SU.info && SU.info.plans) || [], trial = SU.info && SU.info.trial_days;
+  const nStaff = +String(f.staff || '').replace(/\D/g, '') || 0;
+  if (plans.length && nStaff && !SU.planManual) { const p = suPlanFor(nStaff, plans); if (p) f.plan_id = p.id; }   /* .d1: เลือกแพ็กเกจตามจำนวนบุคลากร */
   if (!f.plan_id && plans.length) f.plan_id = (plans.find(p => p.interval === 'year') || plans[0]).id;
-  B.innerHTML = `${suHead(2)}<p class="su-lead">เลือกแพ็กเกจที่สนใจ · ชำระเงินหลังทดลองใช้ เปลี่ยนแพ็กเกจได้ภายหลัง</p>
+  B.innerHTML = `${suHead(2)}<p class="su-lead">เลือกแพ็กเกจที่สนใจ · ชำระเงินหลังทดลองใช้ เปลี่ยนแพ็กเกจได้ภายหลัง</p>${nStaff && !SU.planManual && plans.length ? `<div class="su-tip">✓ เลือกแพ็กเกจที่พอดีกับบุคลากร ${esc(nStaff)} คนให้แล้ว · เปลี่ยนได้</div>` : ''}
     ${plans.length ? `<div class="su-plans">${plans.map(p => `<button type="button" class="su-plan" data-p="${esc(p.id)}"><span class="nm">${esc(p.name)}</span>
       <span class="pr">฿${money(p.price)}<small> / ${suIv(p)}</small></span>${p.max_users ? `<span class="ds">ผู้ใช้สูงสุด ${esc(p.max_users)} คน</span>` : ''}${p.desc ? `<span class="ds">${esc(p.desc)}</span>` : ''}</button>`).join('')}</div>` : ''}
     ${trial ? `<div class="msg ok">🎁 ทดลองใช้ฟรี ${esc(trial)} วัน · ยังไม่ต้องชำระเงินตอนสมัคร</div>` : ''}
@@ -2849,21 +2910,21 @@ function suStep2(){
     <button type="button" class="link su-back" id="suPrev">‹ ย้อนกลับ</button>`;
   suBind();
   const paint = () => B.querySelectorAll('.su-plan').forEach(b => b.classList.toggle('on', b.dataset.p === f.plan_id));
-  B.querySelectorAll('.su-plan').forEach(b => b.onclick = () => { f.plan_id = b.dataset.p; paint(); }); paint();
+  B.querySelectorAll('.su-plan').forEach(b => b.onclick = () => { f.plan_id = b.dataset.p; SU.planManual = true; paint(); suDraftSave(); }); paint();
   $id('suPrev').onclick = suStep1;
   $id('suSend').onclick = async () => {
     if (SU.busy) return;
     const tx = f.tax_id.replace(/\D/g, '');
-    if (tx && tx.length !== 13) return suErr(SU_ERR.bad_tax);
+    if (tx && !suTaxOk(tx)) return suErr(SU_ERR.bad_tax);
     if (!f.consent) return suErr(SU_ERR.no_consent);
     const b = $id('suSend'); SU.busy = true; b.disabled = true; b.textContent = '⏳ กำลังส่ง…'; suErr('');
     const { data, error } = await sb.rpc('app_signup', { p:{ hospital:f.hospital, department:f.department, staff:f.staff.replace(/\D/g, ''), contact:f.contact, position:f.position,
-      phone:f.phone, email:f.email, password:f.password, pw_consent:true, plan_id:f.plan_id || null, tax_id:tx, consent:true, province:f.province, amphoe:f.amphoe, tambon:f.tambon } });
+      phone:f.phone.replace(/\D/g, ''), email:f.email, password:f.password, pw_consent:true, plan_id:f.plan_id || null, tax_id:tx, consent:true, province:f.province, amphoe:f.amphoe, tambon:f.tambon } });
     SU.busy = false;
     if (error) { b.disabled = false; b.textContent = 'ส่งคำขอสมัครใช้งาน'; const k = Object.keys(SU_ERR).find(x => String(error.message || '').includes(x)); return suErr(k ? SU_ERR[k] : 'ส่งไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); }
     f.password = f.password2 = '';
     if (LINE_LT && data && data.ref) { try { await sb.rpc('app_signup_line', { p_ref:data.ref, p_email:f.email, p_lt:LINE_LT }); sessionStorage.removeItem('su_lt'); } catch (e) {} }
-    suDone(data && data.ref);
+    suDraftClear(); suDone(data && data.ref);
   };
   window.scrollTo(0, 0);
 }
