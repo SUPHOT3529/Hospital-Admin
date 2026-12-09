@@ -516,6 +516,7 @@ html.dk .su-adv{background:#431407;border-color:#7c2d12;color:#fed7aa}
 .su-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:4px 0 10px}
 .su-plan{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px;color:var(--txt)}
 .su-plan.on{border-color:var(--pri);background:var(--pris);box-shadow:0 0 0 3px var(--pris)}
+.su-free{display:inline-block;margin-top:4px;font-size:.72rem;font-weight:700;color:#15803d;background:#dcfce7;border-radius:999px;padding:2px 9px}html.dk .su-free{background:#14532d;color:#bbf7d0}
 .su-plan .nm{font-weight:700}.su-plan .pr{font-size:1.25rem;font-weight:800;color:var(--pri)}.su-plan .pr small{font-size:.8rem;font-weight:600;color:var(--mut)}.su-plan .ds{font-size:.8rem;color:var(--mut);white-space:pre-line}
 .su-ck{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--txt);margin:6px 0;cursor:pointer}.su-ck input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--pri)}
 .su-pdpa{font-size:12.5px;color:var(--mut);margin-bottom:8px}.su-pdpa summary{cursor:pointer;color:var(--pri);font-weight:600}.su-pdpa p{margin-top:6px}
@@ -632,6 +633,22 @@ html.dk #auth .btn.line{border-color:var(--line)}
   .ab-name{font-size:20px}
   .ab-rule{width:36px;margin:10px 0 12px}
   .ab-title{font-size:17px}
+}
+.pv-guide{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13.5px;margin:6px 0 12px}.pv-guide ol{margin:6px 0 0 18px;display:grid;gap:4px}.pv-guide a{color:var(--pri);font-weight:600}
+.pv-list{list-style:none;display:grid;gap:8px;margin:8px 0 12px;padding:0}.pv-list li{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut)}
+.pv-list li span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--bg);border:1px solid var(--line);font-size:12px;font-weight:700}
+.pv-list li.ok{color:var(--txt)}.pv-list li.ok span{background:#16a34a;border-color:#16a34a;color:#fff}.pv-list li.now{color:var(--txt);font-weight:600}.pv-list li.now span{border-color:var(--pri);color:var(--pri)}.pv-list li.bad span{background:#dc2626;border-color:#dc2626;color:#fff}
+.pv-done{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;font-size:14px}.pv-done>div{display:flex;justify-content:space-between;gap:10px;align-items:center;min-width:0}.pv-done span{color:var(--mut);flex:none}.pv-done a{color:var(--pri);word-break:break-all;text-align:right}
+/* ---------- จัดวาง (.d2): แก้ลำดับกฎ + มือถือ / แท็บเล็ต ---------- */
+.setg .row2,.setg .row3{align-items:end}
+@media (max-width:860px){
+  .row3,.grid2{grid-template-columns:minmax(0,1fr)}
+  .kpis .stat:last-child:nth-child(odd){grid-column:1/-1}
+  .tw.mcards td>div{text-align:right;min-width:0}
+  .crumb>span,.crumb>.i{display:none}
+}
+@media (min-width:600px) and (max-width:860px){
+  .req .act{flex-direction:row;flex-wrap:wrap}.req .act select{flex:1 1 100%}.req .act .btn{flex:1 1 0}
 }
 </style>
 </head>
@@ -1243,7 +1260,7 @@ function vHospital(){
           : con ? `<div class="kpi"><div style="color:var(--mut);font-size:14px">${r && r.prof ? 'กำลังโหลด…' : `ยังไม่ได้เข้าสู่ระบบแผนก · <a href="#" data-li="${d.id}" style="color:var(--pri)">เข้าสู่ระบบ</a>`}</div></div>` : ''}
         <div class="acts2">
           ${con ? `<button class="btn main" data-dm="${d.id}">จัดการข้อมูล</button>${d.nurse_app_url ? `<a class="btn line" href="${esc(d.nurse_app_url)}" target="_blank" rel="noopener">เปิดโปรแกรม</a>` : ''}`
-            : `<button class="btn main" data-ed="${d.id}">ตั้งค่าการเชื่อมต่อ</button>`}
+            : `<button class="btn main" data-pv="${d.id}">🚀 เปิดแผนกอัตโนมัติ</button><button class="btn line" data-ed="${d.id}">ตั้งค่าเอง</button>`}
           <div class="r">${r && r.prof ? `<button class="btn sm ghost" data-lo="${d.id}" title="ออกจากระบบของแผนกนี้">ออกจากระบบแผนก</button>` : ''}<button class="btn sm line" data-sh="${d.id}">ส่งข้อมูลให้แผนก</button><button class="btn sm line" data-dv="${d.id}" title="เครื่องที่ลงทะเบียนด้วยรหัสหน่วยงาน (สูงสุด 3 เครื่อง)">เครื่องแอดมิน</button><button class="btn sm line" data-ed="${d.id}">แก้ไข</button><button class="btn sm red" data-del="${d.id}">ลบ</button></div>
         </div></div></div>`; };
   $id('main').innerHTML = `
@@ -1257,6 +1274,7 @@ function vHospital(){
   $id('btnAddD').onclick = () => editDept(null, h);
   M.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => editDeptLogo(deptOf(b.dataset.lg)));
   M.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => editDept(deptOf(b.dataset.ed), h));
+  M.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => provisionDept(deptOf(b.dataset.pv)));
   M.querySelectorAll('[data-del]').forEach(b => b.onclick = () => delDept(deptOf(b.dataset.del)));
   M.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => openData(deptOf(b.dataset.dm)));
   M.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => shareDept(deptOf(b.dataset.sh)));
@@ -1730,7 +1748,7 @@ function vRequests(){
             <div><span>วันที่สมัคร</span>${thDate(r.created_at)}${r.source === 'app' ? ' · สมัครผ่านแอป' : ''}${r.reviewed_at?` · ตรวจเมื่อ ${thDate(r.reviewed_at)}`:''}</div>
             ${r.note?`<div><span>หมายเหตุ</span>${esc(r.note)}</div>`:''}
             ${r.line_user_id ? '<div><span>LINE</span><b style="color:#06c755">✓ ผูกกับ LINE แล้ว</b></div>' : ''}
-            ${(() => { const ps = (S.pays || []).filter(x => x.registration_id === r.id); if (!ps.length) return r.status === 'pending' ? '<div><span>การชำระเงิน</span><small style="color:var(--mut)">ยังไม่ได้ชำระ</small></div>' : '';
+            ${(() => { const ps = (S.pays || []).filter(x => x.registration_id === r.id); if (!ps.length) return Number((planOf(r.plan_id) || {}).price) === 0 && r.plan_id ? '<div><span>การชำระเงิน</span><b style="color:#15803d">🎁 แพ็กเกจทดลองใช้ · ไม่ต้องชำระเงิน</b></div>' : r.status === 'pending' ? '<div><span>การชำระเงิน</span><small style="color:var(--mut)">ยังไม่ได้ชำระ</small></div>' : '';
               return ps.map(x => `<div><span>การชำระเงิน</span>฿${money(x.amount)} · ${x.status === 'approved' ? '<b style="color:#16a34a">อนุมัติแล้ว</b>' : x.verify_status === 'ok' ? '<b style="color:#16a34a">✅ ตรวจสลิปผ่าน</b>' : x.verify_status === 'fail' ? '<b style="color:#dc2626">❌ ตรวจสลิปไม่ผ่าน</b>' : x.verify_status === 'error' ? '<b style="color:#b45309">⚠️ ตรวจอัตโนมัติไม่ได้ — ตรวจเอง</b>' : x.status === 'pending' ? '<b style="color:#b45309">กำลังตรวจสลิป</b>' : esc(x.status)}${x.verify_note ? ` · <small>${esc(x.verify_note)}</small>` : ''}${x.ref_no ? ` · อ้างอิง ${esc(x.ref_no)}` : ''}${x.payer_name ? ` · ${esc(x.payer_name)}` : ''} <button class="btn sm line" data-rslip="${x.id}">ดูสลิป</button></div>`).join(''); })()}
             ${r.pw_secret ? `<div><span>รหัสผ่านอีเมล</span><span class="regpw" data-pwv="${r.id}">••••••••</span> <button class="btn sm line" data-pws="${r.id}">แสดง</button> <button class="btn sm ghost" data-pwd="${r.id}" title="ลบถาวรทันที">ลบรหัส</button> <small style="color:var(--mut)">${r.pw_viewed_at ? `⏱ เปิดดูแล้ว · ลบถาวรเวลา ${new Date(new Date(r.pw_viewed_at).getTime() + 3600000).toLocaleTimeString('th-TH', { timeZone:'Asia/Bangkok', hour:'2-digit', minute:'2-digit' })} น.` : 'เปิดดูครั้งแรกแล้วจะลบถาวรภายใน 60 นาที'}</small></div>` : (r.pw_viewed_at || r.pw_consent_at ? `<div><span>รหัสผ่านอีเมล</span><small style="color:var(--mut)">ลบถาวรแล้ว</small></div>` : '')}</div></div>
         ${r.status==='pending' ? `<div class="act"><select data-h="${r.id}"><option value="">สร้างโรงพยาบาลใหม่</option>${hospOpts}</select>
@@ -1811,8 +1829,8 @@ function vPlans(){
     <div class="grid" style="margin-bottom:18px">${S.plans.map(p => { const n = S.subs.filter(s => s.plan_id === p.id).length;
       return `<div class="card plan${p.is_active ? '' : ' off'}">
         <h4><span>${esc(p.name)}</span>${p.is_active ? '<span class="pill ok">● เปิดขาย</span>' : '<span class="pill mut">● ปิดขาย</span>'}</h4>
-        <div class="pr">฿${money(p.price)} <small>${ivShort(p)}</small></div>
-        <div class="mut">${ivText(p)} · ${p.max_users ? `ผู้ใช้สูงสุด ${p.max_users} คน` : 'ไม่จำกัดผู้ใช้'} · ใช้อยู่ ${n} แผนก</div>
+        <div class="pr">${Number(p.price) === 0 ? `ฟรี <small>/ ทดลอง ${esc(S.bset.trial_days ?? 30)} วัน</small>` : `฿${money(p.price)} <small>${ivShort(p)}</small>`}</div>
+        <div class="mut">${Number(p.price) === 0 ? 'แพ็กเกจทดลองใช้ · ไม่ต้องชำระเงิน' : ivText(p)} · ${p.max_users ? `ผู้ใช้สูงสุด ${p.max_users} คน` : 'ไม่จำกัดผู้ใช้'} · ใช้อยู่ ${n} แผนก</div>
         ${p.description ? `<div class="ds">${esc(p.description)}</div>` : ''}
         <div class="acts2" style="justify-content:flex-end"><button class="btn sm line" data-ed="${p.id}">แก้ไข</button><button class="btn sm red" data-del="${p.id}">ลบ</button></div></div>`; }).join('') || '<div class="card empty">ยังไม่มีแพ็กเกจ</div>'}</div>`;
 
@@ -2003,7 +2021,7 @@ function vPayments(){
         return `<tr><td data-l="วันที่ชำระ">${thDate(p.paid_at)}</td>
           <td data-l="แผนก"><div><b>${esc(d ? d.name : (p.department_label || '(ลบแล้ว)'))}</b>${d ? `<div class="mut">${esc((hospOf(d.hospital_id) || {}).name || '')}</div>` : ''}</div></td>
           <td data-l="แพ็กเกจ">${esc(p.plan_label || pl?.name || '—')}</td><td data-l="ยอด" class="num"><b>${money(p.amount)}</b></td>
-          <td data-l="ช่องทาง">${PAY_M[p.method] || esc(p.method)}${p.source === 'app' ? ' <span class="pill info">แจ้งจากแอป</span>' : p.source === 'omise' ? ' <span class="pill info">Omise</span>' : ''}${p.ref_no ? `<div class="mut">${esc(p.ref_no)}</div>` : ''}${p.payer_name ? `<div class="mut">${esc(p.payer_name)}</div>` : ''}</td>
+          <td data-l="ช่องทาง"><div>${PAY_M[p.method] || esc(p.method)}${p.source === 'app' ? ' <span class="pill info">แจ้งจากแอป</span>' : p.source === 'omise' ? ' <span class="pill info">Omise</span>' : ''}${p.ref_no ? `<div class="mut">${esc(p.ref_no)}</div>` : ''}${p.payer_name ? `<div class="mut">${esc(p.payer_name)}</div>` : ''}</div></td>
           <td data-l="รอบบริการ">${p.period_start ? `${thDate(p.period_start)} – ${thDate(p.period_end)}` : '—'}</td>
           <td data-l="สถานะ">${pill(PAY_ST, payKey(p))}${p.receipt_no ? `<div class="mut">${esc(p.receipt_no)}</div>` : ''}${p.note ? `<div class="mut">${esc(p.note)}</div>` : ''}</td>
           <td class="ac">${p.has_slip ? `<button class="btn sm line" data-slip="${p.id}">สลิป</button>` : ''}
@@ -2054,7 +2072,71 @@ async function emailLog(){
 }
 
 /* ================= รับแผนกใหม่: ข้อมูลสำหรับส่งให้แผนก ================= */
-function shareDept(d, fresh){
+/* ================= เปิดแผนกอัตโนมัติ (.d2 · Edge Function dept-provision) =================
+   สร้างโปรเจกต์ Supabase ในบัญชีผู้สมัคร → ตั้งฐานข้อมูล + บัญชี admin → repo GitHub + Pages → ผูกแผนก */
+const PV_STEPS = [['creating', 'สร้างฐานข้อมูล Supabase (1–3 นาที)'], ['setup', 'ตั้งโครงสร้าง · บัญชี admin · ฟังก์ชัน'], ['repo', 'สร้าง repo + คัดลอกโปรแกรม'], ['pages', 'เปิด GitHub Pages'], ['done', 'เสร็จ · ลิงก์โปรแกรมพร้อมใช้']];
+async function pvCall(body){
+  const { data:{ session } } = await sb.auth.getSession();
+  const r = await fetch(SUPABASE_URL + '/functions/v1/dept-provision', { method:'POST', headers:{ 'Content-Type':'application/json', apikey:SUPABASE_KEY, Authorization:'Bearer ' + (session && session.access_token) }, body:JSON.stringify(body) });
+  const j = await r.json().catch(() => null); if (!j) throw new Error('เชื่อมต่อไม่ได้ (' + r.status + ')'); return j;
+}
+async function provisionDept(d){
+  if (!d) return;
+  const reg = (S.regs || []).find(r => r.department_id === d.id) || {};
+  const m = modal(`<h3>🚀 เปิดแผนกอัตโนมัติ</h3><div class="sub">${esc(deptLabel(d))}</div><div id="pvBody"><div class="mut">กำลังตรวจสถานะ…</div></div>`, true);
+  let timer = 0, alive = true;
+  new MutationObserver((_, o) => { if (!m.isConnected) { alive = false; clearTimeout(timer); o.disconnect(); } }).observe(document.body, { childList:true });
+  const B = () => m.querySelector('#pvBody');
+  const list = (st, err) => { const i = PV_STEPS.findIndex(x => x[0] === st);
+    return `<ol class="pv-list">${PV_STEPS.map(([k, t], n) => `<li class="${n < i || st === 'done' ? 'ok' : n === i ? (err ? 'bad' : 'now') : ''}"><span>${n < i || st === 'done' ? '✓' : n === i ? (err ? '!' : '⏳') : n + 1}</span>${t}</li>`).join('')}</ol>`; };
+  const form = j => { B().innerHTML = `
+      <div class="pv-guide"><b>ก่อนเริ่ม</b> (ทำครั้งเดียวต่อผู้สมัคร)<ol>
+        <li>เข้า <a href="https://supabase.com/dashboard/sign-up" target="_blank" rel="noopener">supabase.com</a> สมัคร/เข้าสู่ระบบด้วยอีเมลของผู้สมัคร${reg.email ? ` <span class="copy">${esc(reg.email)}</span>` : ''} แล้วยืนยันอีเมล</li>
+        <li>ไปที่ <a href="https://supabase.com/dashboard/account/tokens" target="_blank" rel="noopener">Account → Access Tokens</a> → <b>Generate new token</b> → คัดลอก (ขึ้นต้น sbp_)</li>
+        <li>วางในช่องด้านล่าง → กดเริ่ม · ระบบลบ token ทิ้งเมื่อเสร็จ</li></ol></div>
+      ${j && j.error ? `<div class="msg err">${esc(j.message || j.error)}</div>` : ''}
+      <div class="f"><label>Supabase Access Token ของบัญชีผู้สมัคร</label><input id="pvPat" type="password" autocomplete="off" spellcheck="false" placeholder="sbp_…"></div>
+      <div class="acts"><button class="btn ghost" data-x>ปิด</button><button class="btn" id="pvGo">เริ่มเปิดแผนก</button></div>`;
+    m.querySelector('[data-x]').onclick = () => m.remove();
+    m.querySelector('#pvGo').onclick = async e => { const pat = m.querySelector('#pvPat').value.trim(), b = e.currentTarget;
+      if (!/^sbp_/.test(pat)) return toast('Access Token ต้องขึ้นต้นด้วย sbp_');
+      b.disabled = true; b.textContent = '⏳ กำลังเริ่ม…';
+      try { const r = await pvCall({ action:'start', dept_id:d.id, pat, app_url:(S.bset || {}).app_url || null }); if (!r.ok) { form(r); return; } paint(r); tick(); }
+      catch (x) { b.disabled = false; b.textContent = 'เริ่มเปิดแผนก'; toast(x.message); } }; };
+  const paint = j => {
+    if (j.step === 'done') {
+      const link = (j.info && j.info.link) || d.nurse_app_url || '';
+      B().innerHTML = `${list('done')}
+        <div class="pv-done"><div><span>ลิงก์โปรแกรม</span><a href="${esc(link)}" target="_blank" rel="noopener">${esc(link)}</a></div>
+          <div><span>รหัสยืนยันหน่วยงาน</span><b class="copy">${esc(d.code || '-')}</b></div>
+          <div><span>ชื่อผู้ใช้</span><b class="copy">admin</b></div>
+          <div><span>รหัสผ่าน</span>${j.admin_pw ? `<b class="copy">${esc(j.admin_pw)}</b>` : '<small class="mut">ลบแล้ว (เกิน 24 ชม.)</small>'}</div></div>
+        <small class="mut">GitHub Pages ใช้เวลา 1–2 นาทีก่อนเปิดลิงก์ได้ · แนะนำให้ลบ Access Token ในบัญชี Supabase ของผู้สมัครหลังเสร็จ</small>
+        <div class="acts"><button class="btn ghost" data-x>ปิด</button><button class="btn" id="pvShare">ส่งข้อมูลให้แผนก</button></div>`;
+      m.querySelector('[data-x]').onclick = () => m.remove();
+      m.querySelector('#pvShare').onclick = async () => { m.remove(); await loadAll(); render(); shareDept(deptOf(d.id), false, { u:'admin', p:j.admin_pw || '' }); };
+      return;
+    }
+    B().innerHTML = `${list(j.step, j.error)}${j.error ? `<div class="msg err">${esc(j.message || j.error)}</div>` : `<small class="mut">${j.status ? 'สถานะฐานข้อมูล: ' + esc(j.status) + ' · ' : ''}ปิดหน้าต่างนี้ได้ · กลับมากดเปิดแผนกอัตโนมัติอีกครั้งเพื่อทำต่อ</small>`}
+      <div class="acts"><button class="btn ghost" data-x>ปิด</button>${j.error ? '<button class="btn ghost" id="pvReset">เริ่มใหม่ทั้งหมด</button><button class="btn" id="pvRetry">ลองอีกครั้ง</button>' : ''}</div>`;
+    m.querySelector('[data-x]').onclick = () => m.remove();
+    const rt = m.querySelector('#pvRetry'); if (rt) rt.onclick = () => { rt.disabled = true; tick(true); };
+    const rs = m.querySelector('#pvReset'); if (rs) rs.onclick = async () => { if (!await confirmBox('เริ่มใหม่ทั้งหมด?', 'ล้างสถานะงานนี้ · โปรเจกต์/repo ที่สร้างไปแล้วไม่ถูกลบ (ลบเองใน Supabase / GitHub ถ้าไม่ใช้)', 'เริ่มใหม่', true)) return;
+      await pvCall({ action:'reset', dept_id:d.id }).catch(() => null); form(null); };
+  };
+  const tick = async now => { clearTimeout(timer); if (!alive) return;
+    try { const j = await pvCall({ action:'poll', dept_id:d.id }); if (!alive) return; paint(j);
+      if (j.step === 'done') { await loadAll(); return; }
+      if (!j.error) timer = setTimeout(tick, j.step === 'creating' ? 8000 : 1500);
+    } catch (x) { if (alive) { toast(x.message); timer = setTimeout(tick, 10000); } } };
+  try { const j = await pvCall({ action:'status', dept_id:d.id });
+    if (!j.ok && j.error === 'forbidden') { B().innerHTML = '<div class="msg err">ไม่มีสิทธิ์</div>'; return; }
+    if (!j.step || j.step === 'new') return form(null);
+    paint(j); if (j.step !== 'done' && !j.error) tick();
+  } catch (x) { B().innerHTML = `<div class="msg err">${esc(x.message)} · ตรวจว่าได้ติดตั้ง Edge Function dept-provision แล้ว</div>`; }
+}
+
+function shareDept(d, fresh, cred){
   if (!d) return;
   const h = hospOf(d.hospital_id) || {}, s = subOf(d.id), b = S.bset || {};
   const link = b.app_url || d.nurse_app_url || '';
@@ -2076,15 +2158,16 @@ function shareDept(d, fresh){
     <div class="chk">${chk.map(([ok, t]) => `<span class="pill ${ok ? 'ok' : 'warn'}">${ok ? '✓' : '!'} ${t}</span>`).join('')}</div>
     <div class="f"><label>ข้อความ</label><textarea id="shT" rows="9">${esc(text)}</textarea></div>
     ${lineReg ? `<div class="sh-line"><div class="sh-lh">💬 ส่งทาง LINE ของผู้สมัคร <small>${esc(lineReg.ref_no || '')}</small></div>
-      <div class="sh-lr"><div class="f"><label>ชื่อผู้ใช้</label><input id="shU" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-      <div class="f"><label>รหัสผ่าน</label><input id="shP" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
+      <div class="sh-lr"><div class="f"><label>ชื่อผู้ใช้</label><input id="shU" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(cred && cred.u || '')}"></div>
+      <div class="f"><label>รหัสผ่าน</label><input id="shP" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(cred && cred.p || '')}"></div></div>
       <small class="sh-ln">ส่งพร้อมข้อความด้านบน · ระบบไม่เก็บรหัสผ่าน</small></div>` : ''}
-    <div class="acts">${!deptConnected(d) ? '<button class="btn line" data-cn>ตั้งค่าการเชื่อมต่อ</button>' : ''}${lineReg ? '<button class="btn green" data-ln>ส่งทาง LINE</button>' : ''}
+    <div class="acts">${!deptConnected(d) ? '<button class="btn line" data-pv>🚀 เปิดแผนกอัตโนมัติ</button><button class="btn line" data-cn>ตั้งค่าเอง</button>' : ''}${lineReg ? '<button class="btn green" data-ln>ส่งทาง LINE</button>' : ''}
       ${d.contact_email ? `<a class="btn line" data-ml href="#">ส่งอีเมล</a>` : ''}
       <button class="btn ghost" data-x>ปิด</button><button class="btn" data-cp>คัดลอกข้อความ</button></div>`, true);
   m.querySelector('[data-x]').onclick = () => m.remove();
   m.querySelector('[data-cp]').onclick = async () => { const t = m.querySelector('#shT'); try { await navigator.clipboard.writeText(t.value); toast('คัดลอกแล้ว'); } catch (e) { t.select(); document.execCommand('copy'); toast('คัดลอกแล้ว'); } };
   if (m.querySelector('[data-cn]')) m.querySelector('[data-cn]').onclick = () => { m.remove(); editDept(d, hospOf(d.hospital_id)); };
+  if (m.querySelector('[data-pv]')) m.querySelector('[data-pv]').onclick = () => { m.remove(); provisionDept(d); };
   if (m.querySelector('[data-ln]')) m.querySelector('[data-ln]').onclick = async e => {
     const btn = e.currentTarget, u = m.querySelector('#shU').value.trim(), pw = m.querySelector('#shP').value.trim();
     if (!u || !pw) return toast('กรอกชื่อผู้ใช้และรหัสผ่าน');
@@ -2106,7 +2189,8 @@ function shareDept(d, fresh){
 /* ================= ประวัติการทำรายการ ================= */
 const AUD_ACT = { insert:'เพิ่ม', update:'แก้ไข', delete:'ลบ', set_subscription:'แก้ไขการสมัคร', approve_payment:'อนุมัติการชำระ', auto_approve_payment:'ชำระผ่าน Omise',
   reject_payment:'ไม่อนุมัติการชำระ', app_submit_payment:'แจ้งชำระจากแอป', email_sent:'ส่งอีเมล' };
-const AUD_TGT = { hospitals:'โรงพยาบาล', departments:'แผนก', plans:'แพ็กเกจ', billing_settings:'ตั้งค่า', payments:'การชำระเงิน', subscriptions:'การสมัคร' };
+Object.assign(AUD_ACT, { app_signup:'สมัครใช้งาน', app_reg_pay:'ส่งสลิปจากหน้าสมัคร', reg_pw_view:'เปิดดูรหัสผ่านอีเมล', dept_secret_set:'ตั้งกุญแจเจ้าของแผนก', slip_verify_ok:'ตรวจสลิปผ่าน', slip_verify_fail:'ตรวจสลิปไม่ผ่าน' });
+const AUD_TGT = { registrations:'คำขอสมัคร', hospitals:'โรงพยาบาล', departments:'แผนก', plans:'แพ็กเกจ', billing_settings:'ตั้งค่า', payments:'การชำระเงิน', subscriptions:'การสมัคร' };
 const AUD_COL = { name:'ชื่อ', price:'ราคา', status:'สถานะ', end_at:'วันหมดอายุ', plan:'แพ็กเกจ', note:'หมายเหตุ', amount:'ยอดเงิน', billing_interval:'รอบบิล', interval_count:'จำนวนรอบ',
   max_users:'ผู้ใช้สูงสุด', is_active:'เปิดขาย', description:'รายละเอียด', sort:'ลำดับ', supabase_url:'Supabase URL', supabase_key:'Supabase key', nurse_app_url:'ลิงก์โปรแกรม', repo_name:'repo',
   contact_name:'ผู้ติดต่อ', contact_email:'อีเมล', contact_phone:'โทร', tax_id:'เลขผู้เสียภาษี', address:'ที่อยู่', promptpay_id:'พร้อมเพย์', account_name:'ชื่อบัญชี', bank_note:'บัญชีธนาคาร',
@@ -2114,6 +2198,7 @@ const AUD_COL = { name:'ชื่อ', price:'ราคา', status:'สถา�
   company_address:'ที่อยู่บริษัท', company_phone:'โทรบริษัท', vat_registered:'จด VAT', receipt_prefix:'คำนำหน้าใบเสร็จ', app_url:'ลิงก์แอป', email_enabled:'อีเมลอัตโนมัติ', email_from:'อีเมลผู้ส่ง',
   period_start:'เริ่มรอบ', period_end:'สิ้นสุดรอบ', method:'ช่องทาง', plan_label:'แพ็กเกจ', department_label:'แผนก', hospital_id:'โรงพยาบาล', department_id:'แผนก', plan_id:'แพ็กเกจ', ref_no:'เลขอ้างอิง',
   payer_name:'ผู้แจ้ง', source:'ที่มา', provisioned_at:'วันติดตั้ง', code:'รหัส', paid_at:'วันที่ชำระ', kind:'ประเภท', to:'ถึง' };
+Object.assign(AUD_COL, { ref:'เลขที่คำขอ', period_start:'เริ่มรอบ', period_end:'สิ้นสุดรอบ', kind:'ประเภท' });
 const AUD_V = { status:k => ({ ...Object.fromEntries(Object.entries(SUB_ST).map(([a, b]) => [a, b[0]])), ...Object.fromEntries(Object.entries(PAY_ST).map(([a, b]) => [a, b[0]])), setup:'ยังไม่ได้ตั้งค่า', suspended:'ระงับ' })[k],
   source:k => ({ admin:'หลังบ้าน', app:'แอป', omise:'Omise' })[k], gateway:k => ({ manual:'โอนเอง + สลิป', omise:'Omise' })[k], method:k => PAY_M[k],
   billing_interval:k => ({ month:'เดือน', year:'ปี' })[k] };
@@ -2125,7 +2210,7 @@ function audDetail(r){
   if (ch && typeof ch === 'object') return Object.entries(ch).map(([k, v]) => Array.isArray(v) && r.action === 'update'
       ? `<div><span class="mut">${esc(AUD_COL[k] || k)}</span> ${esc(audValK(k, v[0]))} → <b>${esc(audValK(k, v[1]))}</b></div>`
       : `<div><span class="mut">${esc(AUD_COL[k] || k)}</span> ${esc(audValK(k, v))}</div>`).join('') || '—';
-  return Object.entries(d).map(([k, v]) => `<div><span class="mut">${esc(AUD_COL[k] || k)}</span> ${esc(audValK(k, v))}</div>`).join('') || '—';
+  return Object.entries(d).filter(([k]) => k !== 'label').map(([k, v]) => `<div><span class="mut">${esc(AUD_COL[k] || k)}</span> ${esc(audValK(k, v))}</div>`).join('') || '—';
 }
 function audWhat(r){
   const d = r.detail || {}, dept = r.target === 'departments' || r.action === 'set_subscription' ? deptOf(r.target_id) : null;
@@ -2779,14 +2864,14 @@ const thGeo = () => { if (TH_GEO) return TH_GEO; const m = new Map();
 const thSort = a => a.slice().sort((x, y) => x.localeCompare(y, 'th'));
 const SU_ERR = { bad_password:'กรอกรหัสผ่านอีเมล (6–128 ตัวอักษร)', pw_mismatch:'ยืนยันรหัสผ่านอีเมลไม่ตรงกัน', no_pw_consent:'กรุณายินยอมให้ใช้บัญชีอีเมลเพื่อเปิดใช้งาน', bad_hospital:'กรอกชื่อโรงพยาบาล (อย่างน้อย 3 ตัวอักษร)', bad_department:'กรอกชื่อแผนก / หอผู้ป่วย', bad_contact:'กรอกชื่อ-นามสกุลผู้ติดต่อ', bad_email:'อีเมลไม่ถูกต้อง',
   bad_phone:'เบอร์โทรศัพท์ไม่ถูกต้อง (9–10 หลัก)', bad_tax:'เลขประจำตัวผู้เสียภาษีไม่ถูกต้อง (13 หลัก)', no_consent:'กรุณายอมรับเงื่อนไขการใช้บริการ', bad_location:'เลือกจังหวัด อำเภอ และตำบลให้ครบ',
-  duplicate:'มีคำขอของหน่วยงานนี้รอตรวจสอบอยู่แล้ว', rate_limited:'ส่งคำขอบ่อยเกินไป ลองใหม่ภายหลัง' };
+  duplicate:'มีคำขอของหน่วยงานนี้รอตรวจสอบอยู่แล้ว', trial_used:'หน่วยงานนี้เคยใช้สิทธิ์ทดลองใช้แล้ว กรุณาเลือกแพ็กเกจอื่น', rate_limited:'ส่งคำขอบ่อยเกินไป ลองใหม่ภายหลัง' };
 const suIv = p => p.interval === 'month' ? (p.count > 1 ? `${p.count} เดือน` : '1 เดือน') : (p.count > 1 ? `${p.count} ปี` : '1 ปี');
 let SU = null;
 function suOpen(){
   SU = { f:{ hospital:'', department:'', staff:'', contact:'', position:'', phone:'', email:'', password:'', password2:'', pw_consent:false, plan_id:'', tax_id:'', consent:false, province:'', amphoe:'', tambon:'' }, info:{ plans:[], trial_days:30 }, busy:false };
   suDraftLoad(); setAuthMode('signup'); suStep1();
   sb.rpc('app_public_info').then(({ data }) => { if (!SU || !data) return; SU.info = data;
-    if (!SU.f.plan_id && data.plans && data.plans.length) SU.f.plan_id = (data.plans.find(p => p.interval === 'year') || data.plans[0]).id; }).catch(() => {});
+    if (!SU.f.plan_id && data.plans && data.plans.length) SU.f.plan_id = (data.plans.find(p => p.interval === 'year' && !suFree(p)) || data.plans.find(p => !suFree(p)) || data.plans[0]).id; }).catch(() => {});
 }
 function suClose(){ SU = null; $id('suBox').innerHTML = ''; suExit(); }
 /* ---------- ตัวช่วยกรอกหน้าสมัคร (.d1) ---------- */
@@ -2807,7 +2892,8 @@ const suPhoneFmt = v => { const d = String(v).replace(/\D/g, '').slice(0, 10); i
 const suTaxFmt = v => { const d = String(v).replace(/\D/g, '').slice(0, 13), p = [1, 4, 5, 2, 1]; let o = [], i = 0; for (const n of p) { if (i >= d.length) break; o.push(d.slice(i, i + n)); i += n; } return o.join('-'); };
 const suTaxOk = v => { const d = String(v).replace(/\D/g, ''); if (d.length !== 13) return false; let s = 0; for (let i = 0; i < 12; i++) s += +d[i] * (13 - i); return (11 - s % 11) % 10 === +d[12]; };
 /* แพ็กเกจที่พอดีจำนวนบุคลากร: ผู้ใช้สูงสุด ≥ จำนวนคน และน้อยที่สุด · รายปีก่อน */
-function suPlanFor(n, plans){ const ok = plans.filter(p => !p.max_users || p.max_users >= n);
+const suFree = p => !!p && Number(p.price) === 0;   /* แพ็กเกจ ฿0 = ทดลองใช้ · ไม่ต้องชำระเงิน */
+function suPlanFor(n, plans){ plans = plans.filter(p => !suFree(p)); if (!plans.length) return null; const ok = plans.filter(p => !p.max_users || p.max_users >= n);
   const yr = p => p.interval === 'year' ? 0 : 1, cap = p => p.max_users || 1e9;
   if (!ok.length) return plans.slice().sort((a, b) => (cap(b) - cap(a)) || (yr(a) - yr(b)))[0];   /* เกินทุกแพ็กเกจ → ใหญ่สุด */
   return ok.sort((a, b) => (cap(a) - cap(b)) || (yr(a) - yr(b)))[0]; }
@@ -2840,7 +2926,7 @@ function suMailHint(){ const el = $id('suMailHint'); if (!el) return; const v = 
 
 function suStep1(){
   const B = $id('suBox'), f = SU.f;
-  B.innerHTML = `${suHead(1)}<p class="su-lead">กรอกข้อมูลหน่วยงาน ผู้ให้บริการจะตรวจสอบ และส่ง <b>ลิงก์โปรแกรม</b> กับ <b>รหัสเข้าใช้งาน</b> ทางอีเมลหลังชำระเงิน</p>
+  B.innerHTML = `${suHead(1)}<p class="su-lead">กรอกข้อมูลหน่วยงาน ผู้ให้บริการจะตรวจสอบ และส่ง <b>ลิงก์โปรแกรม</b> กับ <b>รหัสเข้าใช้งาน</b> เมื่อตรวจสอบเรียบร้อย</p>
     <div class="su-sec">หน่วยงาน</div>
     ${suFld('hospital', 'โรงพยาบาล', true, 'maxlength="150" autocomplete="organization" placeholder="พิมพ์ชื่อโรงพยาบาล"')}
     ${suPick('department', 'แผนก / หอผู้ป่วย', true, SU_DEPTS, '— เลือกแผนก / หอผู้ป่วย —')}
@@ -2896,11 +2982,10 @@ function suStep2(){
   const B = $id('suBox'), f = SU.f, plans = (SU.info && SU.info.plans) || [], trial = SU.info && SU.info.trial_days;
   const nStaff = +String(f.staff || '').replace(/\D/g, '') || 0;
   if (plans.length && nStaff && !SU.planManual) { const p = suPlanFor(nStaff, plans); if (p) f.plan_id = p.id; }   /* .d1: เลือกแพ็กเกจตามจำนวนบุคลากร */
-  if (!f.plan_id && plans.length) f.plan_id = (plans.find(p => p.interval === 'year') || plans[0]).id;
-  B.innerHTML = `${suHead(2)}<p class="su-lead">เลือกแพ็กเกจที่สนใจ · ชำระเงินหลังทดลองใช้ เปลี่ยนแพ็กเกจได้ภายหลัง</p>${nStaff && !SU.planManual && plans.length ? `<div class="su-tip">✓ เลือกแพ็กเกจที่พอดีกับบุคลากร ${esc(nStaff)} คนให้แล้ว · เปลี่ยนได้</div>` : ''}
-    ${plans.length ? `<div class="su-plans">${plans.map(p => `<button type="button" class="su-plan" data-p="${esc(p.id)}"><span class="nm">${esc(p.name)}</span>
-      <span class="pr">฿${money(p.price)}<small> / ${suIv(p)}</small></span>${p.max_users ? `<span class="ds">ผู้ใช้สูงสุด ${esc(p.max_users)} คน</span>` : ''}${p.desc ? `<span class="ds">${esc(p.desc)}</span>` : ''}</button>`).join('')}</div>` : ''}
-    ${trial ? `<div class="msg ok">🎁 ทดลองใช้ฟรี ${esc(trial)} วัน · ยังไม่ต้องชำระเงินตอนสมัคร</div>` : ''}
+  if (!f.plan_id && plans.length) f.plan_id = (plans.find(p => p.interval === 'year' && !suFree(p)) || plans.find(p => !suFree(p)) || plans[0]).id;
+  B.innerHTML = `${suHead(2)}<p class="su-lead">เลือกแพ็กเกจ · เปลี่ยนแพ็กเกจได้ภายหลัง</p>${nStaff && !SU.planManual && plans.length ? `<div class="su-tip">✓ เลือกแพ็กเกจที่พอดีกับบุคลากร ${esc(nStaff)} คนให้แล้ว · เปลี่ยนได้</div>` : ''}
+    ${plans.length ? `<div class="su-plans">${plans.map(p => `<button type="button" class="su-plan${suFree(p) ? ' free' : ''}" data-p="${esc(p.id)}"><span class="nm">${esc(p.name)}</span>
+      ${suFree(p) ? `<span class="pr">ฟรี<small> / ทดลอง ${esc(trial || 30)} วัน</small></span><span class="su-free">ไม่ต้องชำระเงิน</span>` : `<span class="pr">฿${money(p.price)}<small> / ${suIv(p)}</small></span>`}${p.max_users ? `<span class="ds">ผู้ใช้สูงสุด ${esc(p.max_users)} คน</span>` : ''}${p.desc ? `<span class="ds">${esc(p.desc)}</span>` : ''}</button>`).join('')}</div>` : ''}
     <div class="su-sec">ข้อมูลออกใบเสร็จ (ไม่บังคับ)</div>
     ${suFld('tax_id', 'เลขประจำตัวผู้เสียภาษีของโรงพยาบาล', false, 'inputmode="numeric" maxlength="17"')}
     <label class="su-ck"><input type="checkbox" data-k="consent" ${f.consent ? 'checked' : ''}><span>ยอมรับเงื่อนไขการใช้บริการ และยินยอมให้เก็บข้อมูลผู้ติดต่อเพื่อการให้บริการตามนโยบายความเป็นส่วนตัว (PDPA)</span></label>
@@ -2909,8 +2994,9 @@ function suStep2(){
     <button type="button" class="btn full" id="suSend">ส่งคำขอสมัครใช้งาน</button>
     <button type="button" class="link su-back" id="suPrev">‹ ย้อนกลับ</button>`;
   suBind();
-  const paint = () => B.querySelectorAll('.su-plan').forEach(b => b.classList.toggle('on', b.dataset.p === f.plan_id));
-  B.querySelectorAll('.su-plan').forEach(b => b.onclick = () => { f.plan_id = b.dataset.p; SU.planManual = true; paint(); suDraftSave(); }); paint();
+  const sendTxt = () => suFree(plans.find(p => p.id === f.plan_id)) ? 'ส่งคำขอทดลองใช้งาน' : 'ส่งคำขอสมัครใช้งาน';
+  const paint = () => { B.querySelectorAll('.su-plan').forEach(b => b.classList.toggle('on', b.dataset.p === f.plan_id)); const sb2 = $id('suSend'); if (sb2 && !SU.busy) sb2.textContent = sendTxt(); };
+  B.querySelectorAll('.su-plan').forEach(b => b.onclick = () => { f.plan_id = b.dataset.p; SU.planManual = true; const tp = B.querySelector('.su-tip'); if (tp) tp.remove(); paint(); suDraftSave(); }); paint();
   $id('suPrev').onclick = suStep1;
   $id('suSend').onclick = async () => {
     if (SU.busy) return;
@@ -2921,7 +3007,7 @@ function suStep2(){
     const { data, error } = await sb.rpc('app_signup', { p:{ hospital:f.hospital, department:f.department, staff:f.staff.replace(/\D/g, ''), contact:f.contact, position:f.position,
       phone:f.phone.replace(/\D/g, ''), email:f.email, password:f.password, pw_consent:true, plan_id:f.plan_id || null, tax_id:tx, consent:true, province:f.province, amphoe:f.amphoe, tambon:f.tambon } });
     SU.busy = false;
-    if (error) { b.disabled = false; b.textContent = 'ส่งคำขอสมัครใช้งาน'; const k = Object.keys(SU_ERR).find(x => String(error.message || '').includes(x)); return suErr(k ? SU_ERR[k] : 'ส่งไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); }
+    if (error) { b.disabled = false; b.textContent = sendTxt(); const k = Object.keys(SU_ERR).find(x => String(error.message || '').includes(x)); return suErr(k ? SU_ERR[k] : 'ส่งไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); }
     f.password = f.password2 = '';
     if (LINE_LT && data && data.ref) { try { await sb.rpc('app_signup_line', { p_ref:data.ref, p_email:f.email, p_lt:LINE_LT }); sessionStorage.removeItem('su_lt'); } catch (e) {} }
     suDraftClear(); suDone(data && data.ref);
@@ -5298,7 +5384,7 @@ async function suTrack(fresh){
     const payDone = !!(st && st.paid), payFail = !!(st && st.pay_failed && !st.paid), payWait = !!(st && st.pay_pending && !st.paid && !payFail);
     const steps = [
       ['ส่งคำขอสมัครใช้งาน', true],
-      [payFail ? 'ชำระค่าบริการ · <b style="color:#dc2626">ตรวจสลิปไม่ผ่าน</b>' : payWait ? 'ชำระค่าบริการ · ส่งสลิปแล้ว กำลังตรวจสอบ' : payDone ? 'ชำระค่าบริการ · ตรวจสลิปแล้ว' : 'ชำระค่าบริการ', payDone],
+      [st && st.trial ? 'ทดลองใช้งานฟรี · ไม่ต้องชำระเงิน' : payFail ? 'ชำระค่าบริการ · <b style="color:#dc2626">ตรวจสลิปไม่ผ่าน</b>' : payWait ? 'ชำระค่าบริการ · ส่งสลิปแล้ว กำลังตรวจสอบ' : payDone ? 'ชำระค่าบริการ · ตรวจสลิปแล้ว' : 'ชำระค่าบริการ', payDone],
       ['ผู้ให้บริการกำลังดำเนินการตรวจสอบ ภายใน 24 ชม.', st && st.reviewed],
       [`ดำเนินการเรียบร้อย กรุณาตรวจสอบ <b>ลิงก์โปรแกรม</b> และ <b>รหัสเข้าใช้งาน</b> ทางอีเมล ${esc(t.email)}`, st && st.sent],
     ];
