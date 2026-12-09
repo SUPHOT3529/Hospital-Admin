@@ -634,6 +634,7 @@ html.dk #auth .btn.line{border-color:var(--line)}
   .ab-rule{width:36px;margin:10px 0 12px}
   .ab-title{font-size:17px}
 }
+.sh-key{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13.5px}.sh-key>span:first-child{color:var(--mut)}.sh-key .sp{flex:1}
 .pv-guide{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13.5px;margin:6px 0 12px}.pv-guide ol{margin:6px 0 0 18px;display:grid;gap:4px}.pv-guide a{color:var(--pri);font-weight:600}
 .pv-list{list-style:none;display:grid;gap:8px;margin:8px 0 12px;padding:0}.pv-list li{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut)}
 .pv-list li span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--bg);border:1px solid var(--line);font-size:12px;font-weight:700}
@@ -2156,6 +2157,8 @@ function shareDept(d, fresh, cred){
   const chk = [[deptConnected(d), 'เชื่อมต่อฐานข้อมูลแผนก'], [!!link, b.app_url ? 'ลิงก์แอป' : 'ลิงก์โปรแกรมของแผนก'], [!!(d.contact_email || d.contact_phone), 'ข้อมูลผู้ติดต่อ'], [!!s && ['trial','active'].includes(s.effective_status), 'การสมัครใช้งาน']];
   const m = modal(`<h3>${fresh ? '✅ อนุมัติแล้ว · รับแผนกใหม่' : 'ส่งข้อมูลให้แผนก'}</h3><div class="sub">${esc(deptLabel(d))}</div>
     <div class="chk">${chk.map(([ok, t]) => `<span class="pill ${ok ? 'ok' : 'warn'}">${ok ? '✓' : '!'} ${t}</span>`).join('')}</div>
+    ${d.code ? `<div class="sh-key"><span>รหัสยืนยันหน่วยงาน (กุญแจปลดล็อค)</span><b class="copy">${esc(d.code)}</b>${d.key_pending ? '<span class="pill warn">● รอแอดมินหอใส่รหัสใหม่ · ทุกเครื่องล็อคอยู่</span>' : ''}
+      <span class="sp"></span>${d.key_pending ? '<button class="btn sm line" data-unl>ปลดล็อคแทน</button>' : ''}<button class="btn sm ghost" data-rot>ออกรหัสใหม่</button></div>` : ''}
     <div class="f"><label>ข้อความ</label><textarea id="shT" rows="9">${esc(text)}</textarea></div>
     ${lineReg ? `<div class="sh-line"><div class="sh-lh">💬 ส่งทาง LINE ของผู้สมัคร <small>${esc(lineReg.ref_no || '')}</small></div>
       <div class="sh-lr"><div class="f"><label>ชื่อผู้ใช้</label><input id="shU" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(cred && cred.u || '')}"></div>
@@ -2168,6 +2171,14 @@ function shareDept(d, fresh, cred){
   m.querySelector('[data-cp]').onclick = async () => { const t = m.querySelector('#shT'); try { await navigator.clipboard.writeText(t.value); toast('คัดลอกแล้ว'); } catch (e) { t.select(); document.execCommand('copy'); toast('คัดลอกแล้ว'); } };
   if (m.querySelector('[data-cn]')) m.querySelector('[data-cn]').onclick = () => { m.remove(); editDept(d, hospOf(d.hospital_id)); };
   if (m.querySelector('[data-pv]')) m.querySelector('[data-pv]').onclick = () => { m.remove(); provisionDept(d); };
+  if (m.querySelector('[data-rot]')) m.querySelector('[data-rot]').onclick = async () => {   /* .d2: ออกรหัสหน่วยงานใหม่ */
+    if (!await confirmBox('ออกรหัสหน่วยงานใหม่?', `รหัสเดิม <b>${esc(d.code)}</b> ใช้ไม่ได้ทันที · เครื่องแอดมินหอทั้งหมดถูกยกเลิก · ทุกเครื่องล็อคจนกว่าแอดมินหอจะใส่รหัสใหม่<br>ระบบส่งรหัสใหม่ทาง LINE ให้ผู้สมัครอัตโนมัติ`, 'ออกรหัสใหม่', true)) return;
+    const { error } = await sb.rpc('bo_rotate_code', { p_dept:d.id }); if (error) return toast(errTh(error));
+    m.remove(); await loadAll(); render(); toast('ออกรหัสใหม่แล้ว'); shareDept(deptOf(d.id)); };
+  if (m.querySelector('[data-unl]')) m.querySelector('[data-unl]').onclick = async () => {
+    if (!await confirmBox('ปลดล็อคแทนแอดมินหอ?', 'ทุกเครื่องของแผนกนี้ใช้งานได้ทันที โดยไม่ต้องใส่รหัสใหม่', 'ปลดล็อค')) return;
+    const { error } = await sb.rpc('bo_unlock_key', { p_dept:d.id }); if (error) return toast(errTh(error));
+    m.remove(); await loadAll(); render(); toast('ปลดล็อคแล้ว'); shareDept(deptOf(d.id)); };
   if (m.querySelector('[data-ln]')) m.querySelector('[data-ln]').onclick = async e => {
     const btn = e.currentTarget, u = m.querySelector('#shU').value.trim(), pw = m.querySelector('#shP').value.trim();
     if (!u || !pw) return toast('กรอกชื่อผู้ใช้และรหัสผ่าน');
@@ -2189,7 +2200,7 @@ function shareDept(d, fresh, cred){
 /* ================= ประวัติการทำรายการ ================= */
 const AUD_ACT = { insert:'เพิ่ม', update:'แก้ไข', delete:'ลบ', set_subscription:'แก้ไขการสมัคร', approve_payment:'อนุมัติการชำระ', auto_approve_payment:'ชำระผ่าน Omise',
   reject_payment:'ไม่อนุมัติการชำระ', app_submit_payment:'แจ้งชำระจากแอป', email_sent:'ส่งอีเมล' };
-Object.assign(AUD_ACT, { app_signup:'สมัครใช้งาน', app_reg_pay:'ส่งสลิปจากหน้าสมัคร', reg_pw_view:'เปิดดูรหัสผ่านอีเมล', dept_secret_set:'ตั้งกุญแจเจ้าของแผนก', slip_verify_ok:'ตรวจสลิปผ่าน', slip_verify_fail:'ตรวจสลิปไม่ผ่าน' });
+Object.assign(AUD_ACT, { rotate_code:'ออกรหัสหน่วยงานใหม่', app_signup:'สมัครใช้งาน', app_reg_pay:'ส่งสลิปจากหน้าสมัคร', reg_pw_view:'เปิดดูรหัสผ่านอีเมล', dept_secret_set:'ตั้งกุญแจเจ้าของแผนก', slip_verify_ok:'ตรวจสลิปผ่าน', slip_verify_fail:'ตรวจสลิปไม่ผ่าน' });
 const AUD_TGT = { registrations:'คำขอสมัคร', hospitals:'โรงพยาบาล', departments:'แผนก', plans:'แพ็กเกจ', billing_settings:'ตั้งค่า', payments:'การชำระเงิน', subscriptions:'การสมัคร' };
 const AUD_COL = { name:'ชื่อ', price:'ราคา', status:'สถานะ', end_at:'วันหมดอายุ', plan:'แพ็กเกจ', note:'หมายเหตุ', amount:'ยอดเงิน', billing_interval:'รอบบิล', interval_count:'จำนวนรอบ',
   max_users:'ผู้ใช้สูงสุด', is_active:'เปิดขาย', description:'รายละเอียด', sort:'ลำดับ', supabase_url:'Supabase URL', supabase_key:'Supabase key', nurse_app_url:'ลิงก์โปรแกรม', repo_name:'repo',
