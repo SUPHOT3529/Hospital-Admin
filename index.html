@@ -1726,7 +1726,7 @@ function vRequests(){
               return ps.map(x => `<div><span>การชำระเงิน</span>฿${money(x.amount)} · ${x.status === 'approved' ? '<b style="color:#16a34a">อนุมัติแล้ว</b>' : x.verify_status === 'ok' ? '<b style="color:#16a34a">✅ ตรวจสลิปผ่าน</b>' : x.verify_status === 'fail' ? '<b style="color:#dc2626">❌ ตรวจสลิปไม่ผ่าน</b>' : x.verify_status === 'error' ? '<b style="color:#b45309">⚠️ ตรวจอัตโนมัติไม่ได้ — ตรวจเอง</b>' : x.status === 'pending' ? '<b style="color:#b45309">กำลังตรวจสลิป</b>' : esc(x.status)}${x.verify_note ? ` · <small>${esc(x.verify_note)}</small>` : ''}${x.ref_no ? ` · อ้างอิง ${esc(x.ref_no)}` : ''}${x.payer_name ? ` · ${esc(x.payer_name)}` : ''} <button class="btn sm line" data-rslip="${x.id}">ดูสลิป</button></div>`).join(''); })()}
             ${r.pw_secret ? `<div><span>รหัสผ่านอีเมล</span><span class="regpw" data-pwv="${r.id}">••••••••</span> <button class="btn sm line" data-pws="${r.id}">แสดง</button> <button class="btn sm ghost" data-pwd="${r.id}" title="ลบถาวรทันที">ลบรหัส</button> <small style="color:var(--mut)">${r.pw_viewed_at ? `⏱ เปิดดูแล้ว · ลบถาวรเวลา ${new Date(new Date(r.pw_viewed_at).getTime() + 3600000).toLocaleTimeString('th-TH', { timeZone:'Asia/Bangkok', hour:'2-digit', minute:'2-digit' })} น.` : 'เปิดดูครั้งแรกแล้วจะลบถาวรภายใน 60 นาที'}</small></div>` : (r.pw_viewed_at || r.pw_consent_at ? `<div><span>รหัสผ่านอีเมล</span><small style="color:var(--mut)">ลบถาวรแล้ว</small></div>` : '')}</div></div>
         ${r.status==='pending' ? `<div class="act"><select data-h="${r.id}"><option value="">สร้างโรงพยาบาลใหม่</option>${hospOpts}</select>
-          <button class="btn sm green" data-ok="${r.id}">อนุมัติ</button><button class="btn sm red" data-no="${r.id}">ไม่อนุมัติ</button></div>` : ''}
+          <button class="btn sm green" data-ok="${r.id}">อนุมัติ</button><button class="btn sm red" data-no="${r.id}">ไม่อนุมัติ</button><button class="btn sm ghost" data-rdel="${r.id}">ลบ</button></div>` : `<div class="act"><button class="btn sm ghost" data-rdel="${r.id}">ลบคำขอ</button></div>`}
       </div>`).join('') || '<div class="card empty">ไม่มีรายการ</div>'}`;
   list.forEach(r => { const m = S.hospitals.find(h => h.name.trim().toLowerCase()===r.hospital_name.trim().toLowerCase()); const sel = $(`[data-h="${r.id}"]`); if (sel && m) sel.value = m.id; });
   const M = $id('main');
@@ -1753,6 +1753,11 @@ function vRequests(){
     const src = /^data:image\/(jpeg|png|webp);base64,/.test(data.slip_data || '') ? data.slip_data : '';
     if (!src) return toast('ไม่พบสลิป');
     const m = modal(`<h3>สลิปการโอน</h3><img src="${esc(src)}" alt="" style="width:100%;border-radius:12px;border:1px solid var(--line)"><div class="acts"><button class="btn ghost" data-x>ปิด</button></div>`); m.querySelector('[data-x]').onclick = () => m.remove(); });
+  M.querySelectorAll('[data-rdel]').forEach(b => b.onclick = async () => { const r0 = S.regs.find(x => x.id === b.dataset.rdel); if (!r0) return;   /* ลบคำขอ + การชำระเงิน + แผนก/โรงพยาบาลที่เปิดจากคำขอนี้ */
+    const msg = r0.status === 'approved' ? `ลบ ${esc(r0.ref_no || '')} พร้อม<b>การชำระเงิน แผนก ${esc(r0.department_name)} และข้อมูลสมาชิก</b> · ลบโรงพยาบาลด้วยถ้าไม่มีแผนกอื่น<br>ลบถาวร กู้คืนไม่ได้` : `ลบ ${esc(r0.ref_no || '')} พร้อมการชำระเงินของคำขอนี้ · ลบถาวร`;
+    if (!await confirmBox('ลบคำขอนี้?', msg, 'ลบ', true)) return; b.disabled = true;
+    const { error } = await sb.rpc('delete_registration', { p_reg:r0.id }); if (error) { b.disabled = false; return toast(errTh(error)); }
+    toast('ลบแล้ว'); await loadAll(); render(); });
   M.querySelectorAll('[data-no]').forEach(b => b.onclick = async () => { if (!await confirmBox('ไม่อนุมัติคำขอนี้?', '', 'ไม่อนุมัติ', true)) return;
     const { error } = await sb.rpc('reject_registration', { reg_id:b.dataset.no, p_note:null }); if (error) return toast(errTh(error)); await loadAll(); render(); });
 }
