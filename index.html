@@ -1205,6 +1205,7 @@ function vHospitals(){
     <div class="hero"><h1>จัดการข้อมูลโรงพยาบาล</h1>
       <div class="stat"><b>${S.hospitals.length}</b><span>โรงพยาบาล</span></div>
       <div class="stat"><b>${S.departments.length}</b><span>แผนก / หอผู้ป่วย</span></div>
+      <button class="btn line" id="btnUpd" title="คัดลอกโปรแกรมล่าสุดไปทุกแผนก · ไม่แตะข้อมูลวอด">🔄 อัปเดตทุกแผนก</button>
       <button class="btn" id="btnAddH">เพิ่มโรงพยาบาล</button>
     </div>
     <div class="grid">${S.hospitals.map((h, i) => { const ds = S.departments.filter(d => d.hospital_id===h.id), con = ds.filter(d => d.supabase_url && d.supabase_key).length, [c1, c2] = TINTS[(i + 1) % TINTS.length];
@@ -1214,6 +1215,7 @@ function vHospitals(){
           <div class="acts2"><button class="btn main" data-open="${h.id}">เข้าสู่โรงพยาบาล ›</button>
             <div class="r"><button class="btn sm line" data-ed="${h.id}">แก้ไข</button><button class="btn sm red" data-del="${h.id}">ลบ</button></div></div></div></div>`; }).join('') || '<div class="card empty">ยังไม่มีโรงพยาบาล</div>'}</div>`;
   $id('btnAddH').onclick = () => editHospital();
+  $id('btnUpd').onclick = () => updateAllDepts();
   const M = $id('main');
   M.querySelectorAll('[data-open]').forEach(b => b.onclick = () => go('hospital', { hospId:b.dataset.open }));
   M.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => editHospLogo(hospOf(b.dataset.lg)));
@@ -1363,9 +1365,41 @@ async function deptDevices(d){
   load();
 }
 async function delDept(d){
-  if (!await confirmBox(`ลบ "${d.name}"`, 'ลบแผนกนี้ออกจากรายการในหลังบ้าน<br><small>ข้อมูลตารางเวรในฐานข้อมูลของแผนกไม่ถูกลบ</small>', 'ลบ', true)) return;
+  const nurse = !!d.supabase_url && d.repo_name !== 'Hospital';   // แผนก NurseApp → ล้างข้อมูลทั้งหมดของแผนกด้วย (คงโปรเจกต์/repo)
+  if (!await confirmBox(`ลบ "${d.name}"`, nurse ? 'ลบแผนกนี้ และ<b>ล้างข้อมูลทั้งหมดของแผนกทันที</b> (ตารางเวร บุคลากร Request Day แลกเวร บัญชีผู้ใช้ ฯลฯ)<br><small style="color:#dc2626">กู้คืนไม่ได้</small>'
+    : 'ลบแผนกนี้ออกจากรายการในหลังบ้าน', 'ลบ', true, nurse ? d.name : undefined)) return;
+  if (nurse) {
+    toast('กำลังล้างข้อมูลแผนก…');
+    let j = null; try { j = await pvCall({ action:'wipe', dept_id:d.id }); } catch (e) { j = { ok:false, message:e.message }; }
+    if (!j || !j.ok) {
+      if (!await confirmBox('ล้างข้อมูลแผนกไม่สำเร็จ', `${esc((j && (j.message || j.error)) || '')}<br>ลบแผนกออกจากหลังบ้านต่อหรือไม่? <small>(ข้อมูลในฐานข้อมูลแผนกจะยังอยู่)</small>`, 'ลบเฉพาะในหลังบ้าน', true)) return;
+    }
+  }
   const { error } = await sb.from('departments').delete().eq('id', d.id); if (error) return toast(errTh(error));
-  await drLogout(d); toast('ลบแล้ว'); await loadAll(); render();
+  await drLogout(d); toast(nurse ? 'ลบแผนกและล้างข้อมูลแล้ว' : 'ลบแล้ว'); await loadAll(); render();
+}
+/* ================= .d3: 🔄 อัปเดตโปรแกรมทุกแผนก (dept-provision action=update) — โปรแกรม/ฟังก์ชันเท่านั้น ไม่แตะข้อมูลวอด ================= */
+async function updateAllDepts(){
+  const ds = S.departments.filter(d => d.supabase_url && d.repo_name !== 'Hospital');
+  if (!ds.length) return toast('ยังไม่มีแผนกที่เชื่อมต่อแล้ว');
+  if (!await confirmBox('อัปเดตโปรแกรมทุกแผนก', `${ds.length} แผนก · คัดลอกโปรแกรมล่าสุดจาก Hospital-Check และอัปเดตโครงสร้างฐานข้อมูล<br><small>ไม่แตะข้อมูลที่วอดใช้งานอยู่</small>`, 'อัปเดต')) return;
+  const m = modal(`<h3>🔄 อัปเดตโปรแกรมทุกแผนก</h3><div id="upL"></div><div class="acts"><button class="btn" data-x disabled>ปิด</button></div>`, true);
+  const L = m.querySelector('#upL'), lab = { same:'ล่าสุดแล้ว', updated:'อัปเดตแล้ว', '-':'—', error:'ไม่สำเร็จ' }, bad = t => `<br><small style="color:#dc2626">${esc(t)}</small>`;
+  L.innerHTML = ds.map(d => `<div data-u="${d.id}" style="padding:10px 0;border-bottom:1px solid #e2e8f0"><b>${esc(deptLabel(d))}</b><div class="mut" style="font-size:14px">รอ…</div></div>`).join('');
+  let ok = 0;
+  for (const d of ds) {
+    const row = L.querySelector(`[data-u="${d.id}"] .mut`); row.textContent = 'กำลังอัปเดต…';
+    try {
+      const j = await pvCall({ action:'update', dept_id:d.id });
+      if (j.skipped) row.textContent = 'ข้าม (ส่วนที่ 1)';
+      else {
+        row.innerHTML = `โปรแกรม: ${esc(lab[j.repo] || j.repo || '—')} · ฐานข้อมูล: ${esc(lab[j.db] || j.db || '—')}` + (j.repo_err ? bad(j.repo_err) : '') + (j.db_err ? bad(j.db_err) : '') + (!j.repo && j.message ? bad(j.message) : '');
+        if (j.ok) ok++;
+      }
+    } catch (e) { row.innerHTML = bad(e.message); }
+  }
+  const x = m.querySelector('[data-x]'); x.disabled = false; x.onclick = () => m.remove();
+  toast(`อัปเดตสำเร็จ ${ok}/${ds.length} แผนก`);
 }
 
 /* ================= จัดการข้อมูล: ตัวช่วย ================= */
