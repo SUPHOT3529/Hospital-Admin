@@ -245,6 +245,7 @@ td.aud{font-size:13px;line-height:1.6}td.aud .mut{margin-right:4px}
 /* ================= UI ใหม่ ================= */
 :root{--side1:#fff;--side2:#fff;--pri:#0e7490;--pri2:#0891b2;--pris:#ecfeff;--bg:#f6f7fb;--card:#fff;--line:#e7e9f0;--txt:#111827;--mut:#6b7280;--hover:#f3f4f6;--inp:#fff;--r:14px;--onpri:#fff}
 html.dk{--pri:#22d3ee;--pri2:#06b6d4;--pris:#083344;--bg:#0b1220;--card:#111a2e;--line:#1f2a44;--txt:#e5e7eb;--mut:#94a3b8;--hover:#16213a;--inp:#0d1527;--onpri:#06202a;color-scheme:dark}
+.au-sk{display:grid;gap:8px}.au-sk i{display:block;height:38px;border-radius:10px;background:linear-gradient(90deg,var(--hover) 25%,var(--line) 50%,var(--hover) 75%);background-size:200% 100%;animation:auSk 1.1s linear infinite}@keyframes auSk{to{background-position:-200% 0}}#app select{background-color:var(--inp,var(--card));color:var(--txt);border-color:var(--line)}#app select option{background:var(--card);color:var(--txt)}   /* B6: ช่องเลือกอ่านได้ทุกธีม */
 body{font-family:'IBM Plex Sans Thai',system-ui,sans-serif;font-size:14.5px;-webkit-font-smoothing:antialiased}
 body::before{display:none}
 input,select,textarea{font-size:14.5px;color:var(--txt)}
@@ -683,7 +684,7 @@ html.dk #auth .btn.line{border-color:var(--line)}
         <button class="btn full" type="submit">เข้าสู่ระบบ</button>
         <button class="link" type="button" id="btnForgot">ลืมรหัสผ่าน</button>
       </form>
-      <div id="suEntry" class="su-entry"><div class="su-or">ยังไม่ได้ใช้งานระบบจัดตารางเวร</div><button class="btn line" type="button" id="btnSignup">สมัครใช้งานสำหรับหน่วยงานใหม่</button></div>
+      <div id="suEntry" class="su-entry hidden"></div>
       <div id="suBox" class="hidden"></div>
       <form id="fNewPass" class="hidden">
         <div class="f"><label>รหัสผ่านใหม่</label><input type="password" id="npPass" required minlength="8" autocomplete="new-password"></div>
@@ -706,10 +707,10 @@ html.dk #auth .btn.line{border-color:var(--line)}
     <div class="topbar">
       <button class="ib ham" id="btnMenu" aria-label="เมนู"><i data-ic="menu"></i></button>
       <div class="crumb" id="crumb"></div>
-      <button class="search" id="btnSearch" aria-label="ค้นหา"><i data-ic="search" class="sm"></i><span>ค้นหาโรงพยาบาล แผนก ใบเสร็จ…</span><kbd>Ctrl K</kbd></button>
-      <button class="ib" id="btnTheme" title="โหมดมืด / สว่าง" aria-label="โหมดมืด"></button>
+      <button class="search" id="btnSearch" aria-label="ค้นหา (Ctrl K)" title="ค้นหา (Ctrl K)"><i data-ic="search" class="sm"></i><span>ค้นหาโรงพยาบาล แผนก ใบเสร็จ…</span><kbd>Ctrl K</kbd></button>
+      <button class="ib" id="btnTheme" title="สลับโหมดมืด / สว่าง" aria-label="สลับโหมดมืด / สว่าง"></button>
       <div class="bellw"><button class="ib" id="btnBell" title="งานที่ต้องดำเนินการ" aria-label="การแจ้งเตือน"><i data-ic="bell"></i></button><div class="dd" id="bellDD" hidden></div></div>
-      <div class="av tbav" id="tbAv">A</div>
+      <div class="av tbav" id="tbAv" role="img" aria-label="บัญชีผู้ใช้" title="บัญชีผู้ใช้">A</div>
     </div>
     <main class="main" id="main"></main>
   </div>
@@ -756,6 +757,8 @@ function errTh(e){
   if (m.includes('rate limit') || m.includes('rate_limited')) return 'ทำรายการถี่เกินไป กรุณารอสักครู่';
   if (m.includes('failed to fetch') || m.includes('network')) return 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต / URL';
   if (m.includes('permission denied') || m.includes('forbidden')) return 'ไม่มีสิทธิ์ทำรายการนี้';
+  if (m.includes('receipt_locked')) return 'รายการที่ออกใบเสร็จแล้วลบไม่ได้ (เก็บเลขใบเสร็จให้ต่อเนื่อง)';
+  if (m.includes('active_needs_plan')) return 'สถานะ "ใช้งาน" ต้องเลือกแพ็กเกจ';
   return e?.message || String(e || 'เกิดข้อผิดพลาด');
 }
 function modal(html, wide){
@@ -852,7 +855,7 @@ async function boot(){
 }
 
 /* ================= NAV ================= */
-function go(view, extra){ Object.assign(S, extra||{}); S.view = view; render(); }
+function go(view, extra){ Object.assign(S, extra||{}); if (view === 'payments' && S.view !== 'payments') S.payAuto = 0; S.view = view; render(); }
 const IC = {"dash": "<path d=\"M5 4h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1\" /> <path d=\"M5 16h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1\" /> <path d=\"M15 12h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1\" /> <path d=\"M15 4h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1\" />", "rep": "<path d=\"M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6\" /> <path d=\"M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10\" /> <path d=\"M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14\" /> <path d=\"M4 20h14\" />", "hosp": "<path d=\"M3 21l18 0\" /> <path d=\"M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16\" /> <path d=\"M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4\" /> <path d=\"M10 9l4 0\" /> <path d=\"M12 7l0 4\" />", "req": "<path d=\"M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0\" /> <path d=\"M16 19h6\" /> <path d=\"M19 16v6\" /> <path d=\"M6 21v-2a4 4 0 0 1 4 -4h4\" />", "subs": "<path d=\"M11.795 21h-6.795a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v4\" /> <path d=\"M14 18a4 4 0 1 0 8 0a4 4 0 1 0 -8 0\" /> <path d=\"M15 3v4\" /> <path d=\"M7 3v4\" /> <path d=\"M3 11h16\" /> <path d=\"M18 16.496v1.504l1 1\" />", "pay": "<path d=\"M3 8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -8\" /> <path d=\"M3 10l18 0\" /> <path d=\"M7 15l.01 0\" /> <path d=\"M11 15l2 0\" />", "plan": "<path d=\"M3 8v4.172a2 2 0 0 0 .586 1.414l5.71 5.71a2.41 2.41 0 0 0 3.408 0l3.592 -3.592a2.41 2.41 0 0 0 0 -3.408l-5.71 -5.71a2 2 0 0 0 -1.414 -.586h-4.172a2 2 0 0 0 -2 2\" /> <path d=\"M18 19l1.592 -1.592a4.82 4.82 0 0 0 0 -6.816l-4.592 -4.592\" /> <path d=\"M7 10h-.01\" />", "aud": "<path d=\"M12 8l0 4l2 2\" /> <path d=\"M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5\" />", "set": "<path d=\"M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065\" /> <path d=\"M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0\" />", "search": "<path d=\"M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\" /> <path d=\"M21 21l-6 -6\" />", "moon": "<path d=\"M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008\" />", "sun": "<path d=\"M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0\" /> <path d=\"M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7\" />", "bell": "<path d=\"M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6\" /> <path d=\"M9 17v1a3 3 0 0 0 6 0v-1\" />", "out": "<path d=\"M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2\" /> <path d=\"M9 12h12l-3 -3\" /> <path d=\"M18 15l3 -3\" />", "menu": "<path d=\"M4 6l16 0\" /> <path d=\"M4 12l16 0\" /> <path d=\"M4 18l16 0\" />", "x": "<path d=\"M18 6l-12 12\" /> <path d=\"M6 6l12 12\" />", "chev": "<path d=\"M9 6l6 6l-6 6\" />", "cash": "<path d=\"M7 15h-3a1 1 0 0 1 -1 -1v-8a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v3\" /> <path d=\"M7 10a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8\" /> <path d=\"M12 14a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\" />", "alert": "<path d=\"M12 9v4\" /> <path d=\"M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0\" /> <path d=\"M12 16h.01\" />", "clock": "<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0\" /> <path d=\"M12 7v5l3 3\" />", "users": "<path d=\"M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0\" /> <path d=\"M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2\" /> <path d=\"M16 3.13a4 4 0 0 1 0 7.75\" /> <path d=\"M21 21v-2a4 4 0 0 0 -3 -3.85\" />", "rcpt": "<path d=\"M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2m4 -14h6m-6 4h6m-2 4h2\" />", "check": "<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\" /> <path d=\"M9 12l2 2l4 -4\" />", "link": "<path d=\"M7 12l5 5l-1.5 1.5a3.536 3.536 0 1 1 -5 -5l1.5 -1.5\" /> <path d=\"M17 12l-5 -5l1.5 -1.5a3.536 3.536 0 1 1 5 5l-1.5 1.5\" /> <path d=\"M3 21l2.5 -2.5\" /> <path d=\"M18.5 5.5l2.5 -2.5\" /> <path d=\"M10 11l-2 2\" /> <path d=\"M13 14l-2 2\" />", "left": "<path d=\"M5 12l14 0\" /> <path d=\"M5 12l6 6\" /> <path d=\"M5 12l6 -6\" />", "plus": "<path d=\"M12 5l0 14\" /> <path d=\"M5 12l14 0\" />", "db": "<path d=\"M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0\" /> <path d=\"M4 6v6a8 3 0 0 0 16 0v-6\" /> <path d=\"M4 12v6a8 3 0 0 0 16 0v-6\" />", "trend": "<path d=\"M3 17l6 -6l4 4l8 -8\" /> <path d=\"M14 7l7 0l0 7\" />", "ext": "<path d=\"M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6\" /> <path d=\"M11 13l9 -9\" /> <path d=\"M15 4h5v5\" />", "mail": "<path d=\"M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10\" /> <path d=\"M3 7l9 6l9 -6\" />"};
 const ic = (k, c) => `<svg class="i${c ? ' ' + c : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || ''}</svg>`;
 const NAV = [['ภาพรวม', [['overview','dash','แดชบอร์ด'], ['reports','rep','รายงานรายได้']]],
@@ -862,7 +865,7 @@ const NAV = [['ภาพรวม', [['overview','dash','แดชบอร์�
 const payPending = () => S.pays.filter(p => payKey(p) === 'pending');
 function render(){
   const navOn = S.view==='hospital' || S.view==='data' ? 'hospitals' : S.view;
-  const bd = { inbox:[S.ix.unread, 1], hospitals:[S.hospitals.length], requests:[S.regs.filter(r => r.status==='pending').length, 1], subs:[subAlert().length, 1], payments:[payPending().length, 1] };
+  const bd = { inbox:[S.ix.unread, 1], hospitals:[S.departments.filter(d => d.status === 'setup' || d.key_pending).length, 1],   /* B9: เฉพาะแผนกที่มีงานค้าง */ requests:[S.regs.filter(r => r.status==='pending').length, 1], subs:[subAlert().length, 1], payments:[payPending().length, 1] };
   $id('nav').innerHTML = NAV.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([k, i, t]) => { const [n, hot] = bd[k] || [];
     return `<button data-v="${k}" class="${navOn===k?'on':''}">${ic(i)}<span>${t}</span>${n?`<span class="bd ${hot?'hot':''}">${n}</span>`:''}</button>`; }).join('')).join('');
   $id('nav').querySelectorAll('button').forEach(b => b.onclick = () => { $id('side').classList.remove('open'); go(b.dataset.v); });
@@ -954,7 +957,7 @@ function cmdk(){
   q.onkeydown = e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % Math.max(1, hits.length); mark(); const o = ul.querySelector('li.on'); if (o) o.scrollIntoView({ block:'nearest' }); }
     else if (e.key === 'Enter') { e.preventDefault(); pick(sel); } else if (e.key === 'Escape') close(); };
   el.onclick = e => { if (e.target === el) close(); };
-  draw(); setTimeout(() => q.focus(), 20);
+  draw(); try { q.focus({ preventScroll:true }); } catch (e) { q.focus(); } setTimeout(() => { if (document.activeElement !== q) q.focus(); }, 30);   /* B7: โฟกัสทันทีในจังหวะกด (iOS) */
 }
 $id('btnSearch').onclick = cmdk;
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); cmdk(); } else if (e.key === 'Escape') { const c = document.querySelector('.cmdk'); if (c) c.remove(); } });
@@ -1160,7 +1163,7 @@ function vOverview(){
     <div class="hero done"><h1>แดชบอร์ด<span class="hsub">ภาพรวม ณ วันที่ ${thDate(new Date())}</span></h1><button class="btn line" id="dbRep">${ic('rep','sm')} รายงานรายได้</button></div>
     <div class="kpis">
       ${kpiH('รายได้เดือนนี้', '฿' + money(thisM), 'cash', 'teal', dl === null ? 'เดือนก่อน ฿' + money(lastM) : `<span class="${dl >= 0 ? 'up' : 'dn'}">${dl >= 0 ? '▲' : '▼'} ${Math.abs(dl)}%</span> จากเดือนก่อน`)}
-      ${kpiH('แผนกที่ใช้งาน', act + tri, 'users', 'blue', `ชำระแล้ว ${act} · ทดลองใช้ ${tri}`)}
+      ${kpiH('แผนกที่ใช้งาน', act + tri, 'users', 'blue', `ชำระเงิน ${paidSubs().length} · ทดลองใช้ ${tri}`)}
       ${kpiH('รอดำเนินการ', pr + pp, 'clock', 'amber', `คำขอสมัคร ${pr} · รอตรวจสลิป ${pp}`)}
       ${kpiH('ใกล้หมด / หมดอายุ', al, 'alert', 'rose', `เตือนล่วงหน้า ${remindDays()} วัน`)}
     </div>
@@ -1173,7 +1176,7 @@ function vOverview(){
       <div class="tw mcards"><table><thead><tr><th>วันที่</th><th>แผนก / หอผู้ป่วย</th><th>แพ็กเกจ</th><th class="num">ยอด (บาท)</th><th>สถานะ</th></tr></thead><tbody>
       ${recent.map(p => { const d = deptOf(p.department_id); return `<tr><td data-l="วันที่">${thDate(p.paid_at || p.created_at)}</td>
         <td data-l="แผนก"><div><b>${esc(d ? d.name : (p.department_label || '(ลบแล้ว)'))}</b>${d ? `<div class="mut">${esc((hospOf(d.hospital_id) || {}).name || '')}</div>` : ''}</div></td>
-        <td data-l="แพ็กเกจ">${esc(p.plan_label || (planOf(p.plan_id) || {}).name || '-')}</td><td data-l="ยอด" class="num"><b>${money(p.amount)}</b></td><td data-l="สถานะ">${pill(PAY_ST, payKey(p))}</td></tr>`; }).join('')
+        <td data-l="แพ็กเกจ">${esc((planOf(p.plan_id) || {}).name || p.plan_label || '-')}</td><td data-l="ยอด" class="num"><b>${money(p.amount)}</b></td><td data-l="สถานะ">${pill(PAY_ST, payKey(p))}</td></tr>`; }).join('')
         || '<tr><td colspan="5" class="empty">ยังไม่มีการชำระเงิน</td></tr>'}</tbody></table></div></div>
     <div class="h2s"><h2>โรงพยาบาล / แผนก</h2><span class="mut">${S.hospitals.length} โรงพยาบาล · ${S.departments.length} แผนก · เชื่อมต่อแล้ว ${con}</span></div>
     <div class="grid" style="margin-bottom:18px">${S.hospitals.map(h => { const ds = S.departments.filter(d => d.hospital_id===h.id);
@@ -1828,7 +1831,7 @@ function vRequests(){
     if (!src) return toast('ไม่พบสลิป');
     const m = modal(`<h3>สลิปการโอน</h3><img src="${esc(src)}" alt="" style="width:100%;border-radius:12px;border:1px solid var(--line)"><div class="acts"><button class="btn ghost" data-x>ปิด</button></div>`); m.querySelector('[data-x]').onclick = () => m.remove(); });
   M.querySelectorAll('[data-rdel]').forEach(b => b.onclick = async () => { const r0 = S.regs.find(x => x.id === b.dataset.rdel); if (!r0) return;   /* ลบคำขอ + การชำระเงิน + แผนก/โรงพยาบาลที่เปิดจากคำขอนี้ */
-    const msg = r0.status === 'approved' ? `ลบ ${esc(r0.ref_no || '')} พร้อม<b>การชำระเงิน แผนก ${esc(r0.department_name)} และข้อมูลสมาชิก</b> · ลบโรงพยาบาลด้วยถ้าไม่มีแผนกอื่น<br>ลบถาวร กู้คืนไม่ได้` : `ลบ ${esc(r0.ref_no || '')} พร้อมการชำระเงินของคำขอนี้ · ลบถาวร`;
+    const msg = r0.status === 'approved' ? `ลบ ${esc(r0.ref_no || '')} พร้อม<b>การชำระเงิน แผนก ${esc(r0.department_name)} และข้อมูลสมาชิก</b> · ลบโรงพยาบาลด้วยถ้าไม่มีแผนกอื่น<br>ลบถาวร กู้คืนไม่ได้<br><small>รายการที่ออกใบเสร็จแล้วจะเปลี่ยนเป็น "ยกเลิกใบเสร็จ" (เลขใบเสร็จไม่หาย)</small>` : `ลบ ${esc(r0.ref_no || '')} พร้อมการชำระเงินของคำขอนี้ · ลบถาวร`;
     if (!await confirmBox('ลบคำขอนี้?', msg, 'ลบ', true)) return; b.disabled = true;
     const { error } = await sb.rpc('delete_registration', { p_reg:r0.id }); if (error) { b.disabled = false; return toast(errTh(error)); }
     toast('ลบแล้ว'); await loadAll(); render(); });
@@ -1838,7 +1841,7 @@ function vRequests(){
 
 /* ================= สมาชิก / แพ็กเกจ / การชำระเงิน: ตัวช่วย ================= */
 const SUB_ST = { trial:['ทดลองใช้','info'], active:['ใช้งาน','ok'], grace:['เกินกำหนด','warn'], expired:['หมดอายุ','bad'], cancelled:['ยกเลิก','mut'], suspended:['ระงับ','bad'], none:['ยังไม่สมัคร','mut'] };
-const PAY_ST = { pending:['รอตรวจ','warn'], approved:['อนุมัติแล้ว','ok'], rejected:['ไม่อนุมัติ','bad'], expired:['หมดเวลา','mut'], waiting:['รอลูกค้าชำระ','info'] };
+const PAY_ST = { pending:['รอตรวจ','warn'], approved:['อนุมัติแล้ว','ok'], rejected:['ไม่อนุมัติ','bad'], expired:['หมดเวลา','mut'], waiting:['รอลูกค้าชำระ','info'], void:['ยกเลิกใบเสร็จ','mut'] };   /* B5 */
 const OMISE_HOOK = SUPABASE_URL + '/functions/v1/omise';
 const payKey = p => p.status === 'pending' && p.source === 'omise' ? 'waiting' : p.status;
 const PAY_M = { promptpay:'พร้อมเพย์', transfer:'โอนเงิน', cash:'เงินสด', other:'อื่น ๆ' };
@@ -1874,7 +1877,7 @@ function vPlans(){
       <button class="btn" id="btnAddP">เพิ่มแพ็กเกจ</button></div>
     <div class="grid" style="margin-bottom:18px">${S.plans.map(p => { const n = S.subs.filter(s => s.plan_id === p.id).length;
       return `<div class="card plan${p.is_active ? '' : ' off'}">
-        <h4><span>${esc(p.name)}</span>${p.is_active ? '<span class="pill ok">● เปิดขาย</span>' : '<span class="pill mut">● ปิดขาย</span>'}</h4>
+        <h4><span>${esc(p.name)}</span>${p.hidden ? '<span class="pill warn" title="ไม่แสดงในหน้าสมัคร">ซ่อนจากผู้สมัคร</span>' : ''}${p.is_active ? '<span class="pill ok">● เปิดขาย</span>' : '<span class="pill mut">● ปิดขาย</span>'}</h4>
         <div class="pr">${Number(p.price) === 0 ? `ฟรี <small>/ ทดลอง ${esc(S.bset.trial_days ?? 30)} วัน</small>` : `฿${money(p.price)} <small>${ivShort(p)}</small>`}</div>
         <div class="mut">${Number(p.price) === 0 ? 'แพ็กเกจทดลองใช้ · ไม่ต้องชำระเงิน' : ivText(p)} · ${p.max_users ? `ผู้ใช้สูงสุด ${p.max_users} คน` : 'ไม่จำกัดผู้ใช้'} · ใช้อยู่ ${n} แผนก</div>
         ${p.description ? `<div class="ds">${esc(p.description)}</div>` : ''}
@@ -1950,6 +1953,7 @@ function editPlan(p){
       <div class="f"><label>สถานะ</label><select id="plOn"><option value="1">เปิดขาย</option><option value="0">ปิดขาย</option></select></div></div>
     <div class="f"><label>รายละเอียด</label><textarea id="plDesc" rows="3">${esc(p?.description || '')}</textarea></div>
     <div class="f"><label>ลำดับการแสดง</label><input id="plSort" type="number" value="${p?.sort ?? S.plans.length}"></div>
+    <label class="chk" style="display:flex;gap:8px;align-items:center;margin:-4px 0 12px"><input id="plHide" type="checkbox"${p?.hidden ? ' checked' : ''}> ซ่อนจากผู้สมัคร <span class="mut" style="font-size:13px">(แผนกที่ใช้อยู่ไม่กระทบ)</span></label>
     <div class="acts"><button class="btn ghost" data-x>ยกเลิก</button><button class="btn" data-y>บันทึก</button></div>`, true);
   m.querySelector('#plIv').value = p ? p.billing_interval : 'month'; m.querySelector('#plOn').value = !p || p.is_active ? '1' : '0';
   setTimeout(() => m.querySelector('#plName').focus(), 50);
@@ -1957,7 +1961,7 @@ function editPlan(p){
   m.querySelector('[data-y]').onclick = async () => {
     const v = id => m.querySelector(id).value.trim();
     const row = { name:v('#plName'), billing_interval:v('#plIv'), interval_count:parseInt(v('#plCnt'), 10) || 1, price:parseFloat(v('#plPrice')),
-      max_users:v('#plMax') ? parseInt(v('#plMax'), 10) : null, is_active:v('#plOn') === '1', description:v('#plDesc') || null, sort:parseInt(v('#plSort'), 10) || 0 };
+      max_users:v('#plMax') ? parseInt(v('#plMax'), 10) : null, is_active:v('#plOn') === '1', description:v('#plDesc') || null, sort:parseInt(v('#plSort'), 10) || 0, hidden:m.querySelector('#plHide').checked };
     if (!row.name) return toast('กรอกชื่อแพ็กเกจ'); if (!(row.price >= 0)) return toast('กรอกราคา');
     if (row.interval_count < 1 || row.interval_count > 36) return toast('จำนวนรอบ 1–36');
     const { error } = p ? await sb.from('plans').update(row).eq('id', p.id) : await sb.from('plans').insert(row);
@@ -2013,6 +2017,7 @@ function editSub(d){
     e.value = k === 'd30' ? isoAdd(b, { d:30 }) : k === 'm1' ? isoAdd(b, { m:1 }) : isoAdd(b, { y:1 }); });
   m.querySelector('[data-x]').onclick = () => m.remove();
   m.querySelector('[data-y]').onclick = async () => {
+    if (m.querySelector('#esSt').value === 'active' && !m.querySelector('#esPlan').value) return toast('สถานะ "ใช้งาน" ต้องเลือกแพ็กเกจ');   /* B1 */
     const { error } = await sb.rpc('set_subscription', { p_dept:d.id, p_plan:m.querySelector('#esPlan').value || null, p_status:m.querySelector('#esSt').value,
       p_end:m.querySelector('#esEnd').value || null, p_note:m.querySelector('#esNote').value.trim() || null });
     if (error) return toast(errTh(error)); m.remove(); toast('บันทึกแล้ว'); await loadAll(); render();
@@ -2052,7 +2057,8 @@ function recordPay(deptId){
   };
 }
 function vPayments(){
-  const F = [['pending','รอตรวจ'], ['approved','อนุมัติแล้ว'], ['waiting','รอลูกค้าชำระ'], ['rejected','ไม่อนุมัติ'], ['expired','หมดเวลา'], ['all','ทั้งหมด']];
+  const F = [['pending','รอตรวจ'], ['approved','อนุมัติแล้ว'], ['waiting','รอลูกค้าชำระ'], ['rejected','ไม่อนุมัติ'], ['expired','หมดเวลา'], ['void','ยกเลิกใบเสร็จ'], ['all','ทั้งหมด']];
+  if (S.payFilter === 'pending' && !S.payAuto && !payPending().length) S.payFilter = 'all'; S.payAuto = 1;   /* B11: ไม่มีรอตรวจ → เปิดแท็บทั้งหมด */
   const list = S.pays.filter(p => S.payFilter === 'all' || payKey(p) === S.payFilter), cnt = k => k === 'all' ? S.pays.length : S.pays.filter(p => payKey(p) === k).length;
   const ok = S.pays.filter(p => p.status === 'approved'), ym = bkkYM(new Date()), sum = a => a.reduce((t, p) => t + Number(p.amount || 0), 0);
   $id('main').innerHTML = `
@@ -2066,7 +2072,7 @@ function vPayments(){
       ${list.map(p => { const d = deptOf(p.department_id), pl = planOf(p.plan_id);
         return `<tr><td data-l="วันที่ชำระ">${thDate(p.paid_at)}</td>
           <td data-l="แผนก"><div><b>${esc(d ? d.name : (p.department_label || '(ลบแล้ว)'))}</b>${d ? `<div class="mut">${esc((hospOf(d.hospital_id) || {}).name || '')}</div>` : ''}</div></td>
-          <td data-l="แพ็กเกจ">${esc(p.plan_label || pl?.name || '—')}</td><td data-l="ยอด" class="num"><b>${money(p.amount)}</b></td>
+          <td data-l="แพ็กเกจ">${esc(pl?.name || p.plan_label || '—')}</td><td data-l="ยอด" class="num"><b>${money(p.amount)}</b></td>
           <td data-l="ช่องทาง"><div>${PAY_M[p.method] || esc(p.method)}${p.source === 'app' ? ' <span class="pill info">แจ้งจากแอป</span>' : p.source === 'omise' ? ' <span class="pill info">Omise</span>' : ''}${p.ref_no ? `<div class="mut">${esc(p.ref_no)}</div>` : ''}${p.payer_name ? `<div class="mut">${esc(p.payer_name)}</div>` : ''}</div></td>
           <td data-l="รอบบริการ">${p.period_start ? `${thDate(p.period_start)} – ${thDate(p.period_end)}` : '—'}</td>
           <td data-l="สถานะ">${pill(PAY_ST, payKey(p))}${p.receipt_no ? `<div class="mut">${esc(p.receipt_no)}</div>` : ''}${p.note ? `<div class="mut">${esc(p.note)}</div>` : ''}</td>
@@ -2294,22 +2300,30 @@ async function vAudit(){
       <label style="flex:1;min-width:180px">ค้นหา<input id="auQ" value="${esc(S.audQ)}"></label></div>
       <div class="tw mcards" id="auBox"><div class="empty">⏳ กำลังโหลด…</div></div></div>`;
   ['auT', 'auD'].forEach(id => $id(id).onchange = () => { S.audT = $id('auT').value; S.audD = +$id('auD').value; vAudit(); });
-  let q = sb.from('audit_log').select('*').order('created_at', { ascending:false }).limit(1000);
-  if (S.audT !== 'all') q = S.audT === 'subscriptions' ? q.eq('action', 'set_subscription') : q.eq('target', S.audT);
-  if (S.audD) q = q.gte('created_at', new Date(Date.now() - S.audD * 864e5).toISOString());
-  const { data, error } = await q; if (S.view !== 'audit') return;
-  if (error) { $id('auBox').innerHTML = `<div class="msg err">${esc(errTh(error))}</div>`; return; }
-  const rows = data || [];
+  const PG = 50, rows = []; let total = 0, busy = false;   /* B8: โหลดครั้งละ 50 รายการ + โครงร่างระหว่างโหลด + โหลดเพิ่ม */
+  const skel = n => `<div class="au-sk">${Array.from({ length:n }, () => '<i></i>').join('')}</div>`;
+  $id('auBox').innerHTML = skel(8);
+  const fetchPage = async () => {
+    let q = sb.from('audit_log').select('*', { count: rows.length ? undefined : 'exact' }).order('created_at', { ascending:false }).range(rows.length, rows.length + PG - 1);
+    if (S.audT !== 'all') q = S.audT === 'subscriptions' ? q.eq('action', 'set_subscription') : q.eq('target', S.audT);
+    if (S.audD) q = q.gte('created_at', new Date(Date.now() - S.audD * 864e5).toISOString());
+    return await q;
+  };
+  const more = async () => { if (busy) return; busy = true; const b = $id('auMore'); if (b) { b.disabled = true; b.textContent = 'กำลังโหลด…'; }
+    const { data, error, count } = await fetchPage(); busy = false; if (S.view !== 'audit') return;
+    if (error) { $id('auBox').innerHTML = `<div class="msg err">${esc(errTh(error))}</div>`; return; }
+    if (count != null) total = count; rows.push(...(data || [])); paint(); };
   const paint = () => {
     const t = S.audQ.trim().toLowerCase();
     const list = t ? rows.filter(r => (audWhat(r) + audDetail(r)).toLowerCase().includes(t)) : rows;
-    $id('auN').textContent = list.length.toLocaleString();
+    $id('auN').textContent = (t ? list.length : total || rows.length).toLocaleString();
     $id('auBox').innerHTML = `<table><thead><tr><th style="width:150px">เวลา</th><th style="width:120px">ผู้ทำ</th><th style="width:240px">รายการ</th><th>รายละเอียด</th></tr></thead><tbody>
       ${list.map(r => `<tr><td data-l="เวลา">${thDT(r.created_at)}</td><td data-l="ผู้ทำ">${r.actor ? 'เจ้าของระบบ' : r.action === 'app_submit_payment' || (r.target === 'payments' && r.action === 'insert' && (r.detail?.changes?.source === 'app' || r.detail?.changes?.source === 'omise')) ? 'แอปผู้ใช้' : 'ระบบอัตโนมัติ'}</td>
-        <td data-l="รายการ">${audWhat(r)}</td><td data-l="รายละเอียด" class="aud">${audDetail(r)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">ไม่มีรายการ</td></tr>'}</tbody></table>`;
+        <td data-l="รายการ">${audWhat(r)}</td><td data-l="รายละเอียด" class="aud">${audDetail(r)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">ไม่มีรายการ</td></tr>'}</tbody></table>${rows.length < total ? `<div style="text-align:center;margin-top:12px"><button class="btn ghost" id="auMore">โหลดเพิ่ม (แสดง ${rows.length.toLocaleString()} จาก ${total.toLocaleString()})</button></div>` : ''}`;
+    const mb = $id('auMore'); if (mb) mb.onclick = more;
   };
   $id('auQ').oninput = () => { S.audQ = $id('auQ').value; paint(); };
-  paint();
+  more();
 }
 
 
@@ -2325,8 +2339,9 @@ const bkkY = v => { const ym = bkkYM(v); return ym ? +ym.slice(0, 4) : null; };
 const bkkM = v => { const ym = bkkYM(v); return ym ? +ym.slice(5, 7) : null; };
 const payHosp = p => { const d = deptOf(p.department_id), h = d ? hospOf(d.hospital_id) : null; return h ? h.name : (p.department_label || '').split(' · ')[0] || '(ไม่ระบุ)'; };
 const payDept = p => { const d = deptOf(p.department_id); return d ? d.name : (p.department_label || '').split(' · ').slice(1).join(' · ') || '-'; };
-function mrr(){   // รายได้ต่อเดือนโดยประมาณจากแผนกที่ใช้งานแบบมีแพ็กเกจ
-  return S.subs.filter(s => s.effective_status === 'active' && s.plan_id).reduce((t, s) => { const p = planOf(s.plan_id); if (!p) return t;
+const paidSubs = () => S.subs.filter(s => s.effective_status === 'active' && s.plan_id && Number((planOf(s.plan_id) || {}).price) > 0);   /* B3: สูตรเดียวทุกหน้า */
+function mrr(){   // รายได้ต่อเดือนโดยประมาณจากแผนกที่ชำระเงิน (รายปี ÷ 12)
+  return paidSubs().reduce((t, s) => { const p = planOf(s.plan_id); if (!p) return t;
     const months = p.billing_interval === 'year' ? 12 * p.interval_count : p.interval_count; return t + Number(p.price) / months; }, 0);
 }
 function barSVG(vals, labels){
@@ -2347,9 +2362,9 @@ function vReports(){
   const yr = ok.filter(p => bkkY(p.paid_at) === S.repY), sum = a => a.reduce((t, p) => t + Number(p.amount || 0), 0);
   const byM = Array.from({ length:12 }, (_, i) => sum(yr.filter(p => bkkM(p.paid_at) === i + 1)));
   const group = fn => Object.entries(yr.reduce((o, p) => { const k = fn(p); (o[k] = o[k] || []).push(p); return o; }, {})).map(([k, a]) => [k, a.length, sum(a)]).sort((a, b) => b[2] - a[2]);
-  const byH = group(payHosp), byP = group(p => p.plan_label || (planOf(p.plan_id) || {}).name || '-');
+  const byH = group(payHosp), byP = group(p => (planOf(p.plan_id) || {}).name || p.plan_label || '-');
   const thisM = sum(ok.filter(p => bkkYM(p.paid_at) === bkkYM(new Date())));
-  const paying = new Set(S.subs.filter(s => s.effective_status === 'active' && s.plan_id).map(s => s.department_id)).size;
+  const paying = new Set(paidSubs().map(s => s.department_id)).size;
   const tbl = (rows, h1) => `<table><thead><tr><th>${h1}</th><th class="num">รายการ</th><th class="num">ยอด (บาท)</th><th class="num">สัดส่วน</th></tr></thead><tbody>
     ${rows.map(([k, n, v]) => `<tr><td data-l="${h1}">${esc(k)}</td><td data-l="รายการ" class="num">${n}</td><td data-l="ยอด" class="num"><b>${money(v)}</b></td><td data-l="สัดส่วน" class="num">${sum(yr) ? Math.round(v / sum(yr) * 100) : 0}%</td></tr>`).join('') || '<tr><td colspan="4" class="empty">ไม่มีข้อมูล</td></tr>'}</tbody></table>`;
   $id('main').innerHTML = `
@@ -2359,7 +2374,7 @@ function vReports(){
       <div class="stat"><b>฿${money(Math.round(mrr()))}</b><span>รายได้ต่อเดือน (ประมาณ)</span></div>
       <div class="stat"><b>${paying}</b><span>แผนกที่ชำระเงิน</span></div></div>
     <div class="card sec"><h3>${ic('rep','sm')} รายได้รายเดือน<span class="sp"></span>
-      <select id="rpY" style="padding:7px 10px;border-radius:10px;border:1px solid var(--line);font:inherit">${years.map(y => `<option value="${y}"${y === S.repY ? ' selected' : ''}>ปี ${y + 543}</option>`).join('')}</select>
+      <select id="rpY" style="padding:7px 10px;border-radius:10px;border:1px solid var(--line);font:inherit;background:var(--inp,var(--card));color:var(--txt)">${years.map(y => `<option value="${y}"${y === S.repY ? ' selected' : ''}>ปี ${y + 543}</option>`).join('')}</select>
       <button class="btn sm" id="rpX">📥 ส่งออก Excel</button></h3>
       ${barSVG(byM, TH_MS)}</div>
     <div class="grid2">
@@ -2386,7 +2401,7 @@ async function exportExcel(y){
     cols.push({ header:'ยอดรวม (บาท)', key:'amt', width:16 }, { header:'สถานะ', key:'st', width:14 });
     head(ws, cols);
     rows.forEach(p => { const a = Number(p.amount || 0), pre = Math.round(a / 1.07 * 100) / 100;
-      ws.addRow({ d:thDate(p.paid_at), rc:p.receipt_no || '', h:payHosp(p), dp:payDept(p), pl:p.plan_label || (planOf(p.plan_id) || {}).name || '',
+      ws.addRow({ d:thDate(p.paid_at), rc:p.receipt_no || '', h:payHosp(p), dp:payDept(p), pl:(planOf(p.plan_id) || {}).name || p.plan_label || '',
         per:p.period_start ? `${thDate(p.period_start)} – ${thDate(p.period_end)}` : '', m:p.source === 'omise' ? 'Omise' : (PAY_M[p.method] || p.method), ref:p.ref_no || '',
         pre:vat ? pre : undefined, tax:vat ? Math.round((a - pre) * 100) / 100 : undefined, amt:a, st:(PAY_ST[payKey(p)] || [p.status])[0] }); });
     const last = ws.rowCount, sumCol = k => ws.getColumn(k).letter;
@@ -5511,7 +5526,7 @@ async function suTrack(fresh){
   } catch (e) { paint(null, 'ตรวจสถานะไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); }
   window.scrollTo(0, 0);
 }
-$id('btnSignup').onclick = () => { history.replaceState(null, '', location.pathname + location.search + '#signup'); suOpen(); };
+if ($id('btnSignup')) $id('btnSignup').onclick = () => { history.replaceState(null, '', location.pathname + location.search + '#signup'); suOpen(); };
 
 /* ================= START ================= */
 sb.auth.onAuthStateChange(ev => {
