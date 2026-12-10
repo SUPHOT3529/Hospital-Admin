@@ -2197,7 +2197,7 @@ function shareDept(d, fresh, cred){
     <div class="f"><label>ข้อความ</label><textarea id="shT" rows="9">${esc(text)}</textarea></div>
     ${anyReg ? `<div class="sh-line"><div class="sh-lh">💬 ส่งทาง LINE ของผู้สมัคร <small>${esc(anyReg.ref_no || '')}</small></div>
       ${lineReg ? '' : `<div class="f"><label>บัญชี LINE ผู้สมัคร <small>(คำขอนี้ยังไม่ผูก LINE)</small></label><select id="shL"><option value="">⏳ กำลังโหลด…</option></select></div>`}
-      <div class="sh-lr"><div class="f"><label>ชื่อผู้ใช้</label><input id="shU" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(cred && cred.u || '')}"></div>
+      <div class="sh-lr"><div class="f"><label>ชื่อผู้ใช้</label><input id="shU" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(cred && cred.u || 'admin')}"></div>
       <div class="f"><label>รหัสผ่าน</label><input id="shP" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(cred && cred.p || '')}"></div></div>
       <small class="sh-ln">ส่งพร้อมข้อความด้านบน · ระบบไม่เก็บรหัสผ่าน</small></div>` : ''}
     <div class="acts">${!deptConnected(d) ? '<button class="btn line" data-pv>🚀 เปิดแผนกอัตโนมัติ</button><button class="btn line" data-cn>ตั้งค่าเอง</button>' : ''}${anyReg ? '<button class="btn green" data-ln>ส่งทาง LINE</button>' : ''}
