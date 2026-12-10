@@ -1383,21 +1383,32 @@ async function updateAllDepts(){
   const ds = S.departments.filter(d => d.supabase_url && d.repo_name !== 'Hospital');
   if (!ds.length) return toast('ยังไม่มีแผนกที่เชื่อมต่อแล้ว');
   if (!await confirmBox('อัปเดตโปรแกรมทุกแผนก', `${ds.length} แผนก · คัดลอกโปรแกรมล่าสุดจาก Hospital-Check และอัปเดตโครงสร้างฐานข้อมูล<br><small>ไม่แตะข้อมูลที่วอดใช้งานอยู่</small>`, 'อัปเดต')) return;
-  const m = modal(`<h3>🔄 อัปเดตโปรแกรมทุกแผนก</h3><div id="upL"></div><div class="acts"><button class="btn" data-x disabled>ปิด</button></div>`, true);
+  if (!document.getElementById('upCss')) { const st = document.createElement('style'); st.id = 'upCss';   /* .d4: แถบสถานะวิ่งขณะอัปเดต */
+    st.textContent = '.up-bar{position:relative;height:10px;border-radius:999px;background:rgba(148,163,184,.25);overflow:hidden;margin-top:6px}.up-bar>i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:linear-gradient(90deg,#22d3ee,#3b82f6);transition:width .5s ease}.up-bar.run>i{background-image:linear-gradient(45deg,rgba(255,255,255,.28) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.28) 50%,rgba(255,255,255,.28) 75%,transparent 75%),linear-gradient(90deg,#22d3ee,#3b82f6);background-size:18px 18px,100% 100%;animation:upStripe .7s linear infinite}.up-bar.ok>i{background:#16a34a}.up-bar.bad>i{background:#dc2626}.up-sum{display:flex;justify-content:space-between;font-size:14px;margin:4px 0 2px}.up-bar.big{height:14px}@keyframes upStripe{to{background-position:18px 0,0 0}}';
+    document.head.appendChild(st); }
+  const m = modal(`<h3>🔄 อัปเดตโปรแกรมทุกแผนก</h3><div class="up-sum"><span id="upT">กำลังอัปเดต…</span><b id="upP">0/${ds.length}</b></div><div class="up-bar big run" id="upAll"><i></i></div><div id="upL" style="margin-top:8px"></div><div class="acts"><button class="btn" data-x disabled>ปิด</button></div>`, true);
   const L = m.querySelector('#upL'), lab = { same:'ล่าสุดแล้ว', updated:'อัปเดตแล้ว', '-':'—', error:'ไม่สำเร็จ' }, bad = t => `<br><small style="color:#dc2626">${esc(t)}</small>`;
-  L.innerHTML = ds.map(d => `<div data-u="${d.id}" style="padding:10px 0;border-bottom:1px solid #e2e8f0"><b>${esc(deptLabel(d))}</b><div class="mut" style="font-size:14px">รอ…</div></div>`).join('');
-  let ok = 0;
+  L.innerHTML = ds.map(d => `<div data-u="${d.id}" style="padding:10px 0;border-bottom:1px solid #e2e8f0"><b>${esc(deptLabel(d))}</b><div class="mut" style="font-size:14px">รอ…</div><div class="up-bar"><i></i></div></div>`).join('');
+  const all = m.querySelector('#upAll'), allI = all.firstChild, setAll = (done, part) => { allI.style.width = Math.min(100, (done + (part || 0)) / ds.length * 100).toFixed(1) + '%'; m.querySelector('#upP').textContent = `${done}/${ds.length}`; };
+  const STEPS = [[0, 'กำลังคัดลอกโปรแกรมล่าสุด…'], [35, 'กำลังอัปเดตฐานข้อมูล…'], [75, 'กำลังตรวจสอบผล…']];
+  let ok = 0, n = 0;
   for (const d of ds) {
-    const row = L.querySelector(`[data-u="${d.id}"] .mut`); row.textContent = 'กำลังอัปเดต…';
+    const box = L.querySelector(`[data-u="${d.id}"]`), row = box.querySelector('.mut'), bar = box.querySelector('.up-bar'), bi = bar.firstChild;
+    bar.classList.add('run'); let pct = 3; bi.style.width = pct + '%'; row.textContent = STEPS[0][1];
+    const tk = setInterval(() => { pct += (92 - pct) * 0.06; bi.style.width = pct.toFixed(1) + '%'; setAll(n, pct / 100);   // ประมาณการระหว่างรอผล (เต็ม 100% เมื่อเสร็จจริง)
+      const s2 = STEPS.filter(x => pct >= x[0]).pop(); if (s2 && row.textContent !== s2[1]) row.textContent = s2[1]; }, 300);
+    let good = false;
     try {
       const j = await pvCall({ action:'update', dept_id:d.id });
-      if (j.skipped) row.textContent = 'ข้าม (ส่วนที่ 1)';
+      if (j.skipped) { row.textContent = 'ข้าม (ส่วนที่ 1)'; good = true; }
       else {
         row.innerHTML = `โปรแกรม: ${esc(lab[j.repo] || j.repo || '—')} · ฐานข้อมูล: ${esc(lab[j.db] || j.db || '—')}` + (j.repo_err ? bad(j.repo_err) : '') + (j.db_err ? bad(j.db_err) : '') + (!j.repo && j.message ? bad(j.message) : '');
-        if (j.ok) ok++;
+        if (j.ok) { ok++; good = true; }
       }
     } catch (e) { row.innerHTML = bad(e.message); }
+    clearInterval(tk); bar.classList.remove('run'); bar.classList.add(good ? 'ok' : 'bad'); bi.style.width = '100%'; n++; setAll(n);
   }
+  all.classList.remove('run'); all.classList.add(ok === ds.length ? 'ok' : 'bad'); m.querySelector('#upT').textContent = ok === ds.length ? 'อัปเดตเสร็จทุกแผนก' : `สำเร็จ ${ok} จาก ${ds.length} แผนก`;
   const x = m.querySelector('[data-x]'); x.disabled = false; x.onclick = () => m.remove();
   toast(`อัปเดตสำเร็จ ${ok}/${ds.length} แผนก`);
 }
