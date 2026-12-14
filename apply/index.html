@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gWyp1tFwne33EBu8rC2iL1w/LBTDQ5dnJfwcZHGJ3zM='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <title>สมัครใช้งานโปรแกรมจัดตารางเวรพยาบาล</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <script>
 /* ไฟล์นี้ต้องอยู่ในโฟลเดอร์ apply/ เท่านั้น — ถ้าถูกวางผิดที่จะไม่ส่งต่อ (กันหน้าหลักเสีย) */
-(function(){var p=location.pathname;if(/\/apply\/?(index\.html)?$/.test(p)){location.replace(p.replace(/apply\/?(index\.html)?$/,'')+'?apply');}else{document.addEventListener('DOMContentLoaded',function(){document.getElementById('m').textContent='ไฟล์นี้ต้องอยู่ในโฟลเดอร์ apply/ ของ repo Hospital-Admin';});}})();
+(function(){var p=location.pathname;if(/\/apply\/?(index\.html)?$/.test(p)){var q=location.search.replace(/^\?/,'');var qs=q?((/(^|&)apply(=|&|$)/.test(q)?q:'apply&'+q)):'apply';location.replace(p.replace(/apply\/?(index\.html)?$/,'')+'?'+qs+(location.hash||''));}else{document.addEventListener('DOMContentLoaded',function(){document.getElementById('m').textContent='ไฟล์นี้ต้องอยู่ในโฟลเดอร์ apply/ ของ repo Hospital-Admin';});}})();
 </script>
 </head>
 <body style="font-family:sans-serif;text-align:center;padding:40px;color:#334155">
