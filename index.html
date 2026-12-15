@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-uuil1JupqQilVkEuKj2G0//nO9sklF16bq12mH/wEmQ=' 'sha256-XF7JQh1ncZ/IVf7ifblpClal/peFkQl2V6h4HBvA8lY='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co data: blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-uuil1JupqQilVkEuKj2G0//nO9sklF16bq12mH/wEmQ=' 'sha256-9ToIDhfWJBtNz52+MA9UzTRwuaoRrge3uCiS1xI7vv4='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co data: blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <title>NURSES ADMIN HOUSE · ระบบจัดตารางเวรพยาบาล</title>
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -814,6 +814,7 @@ function errTh(e){
   if (m.includes('permission denied') || m.includes('forbidden')) return 'ไม่มีสิทธิ์ทำรายการนี้';
   if (m.includes('receipt_locked')) return 'รายการที่ออกใบเสร็จแล้วลบไม่ได้ (เก็บเลขใบเสร็จให้ต่อเนื่อง)';
   if (m.includes('active_needs_plan')) return 'สถานะ "ใช้งาน" ต้องเลือกแพ็กเกจ';
+  if (m.includes('protected_department_locked')) return 'แผนกที่ถูกล็อกป้องกันไม่สามารถปลดล็อกผ่านหน้าเว็บได้';
   return e?.message || String(e || 'เกิดข้อผิดพลาด');
 }
 function modal(html, wide){
@@ -896,7 +897,7 @@ async function ensureDeptLogos(hospId){
 async function loadAll(){
   const r = await Promise.all([
     sb.from('hospitals').select('id,name,tax_id,address,status,created_at').order('created_at'),
-    sb.from('departments').select('id,hospital_id,name,supabase_url,supabase_key,nurse_app_url,repo_name,status,code,key_pending,contact_name,contact_email,contact_phone,provisioned_at,sort,created_at').order('sort').order('created_at'),
+    sb.from('departments').select('id,hospital_id,name,supabase_url,supabase_key,nurse_app_url,repo_name,protected,status,code,key_pending,contact_name,contact_email,contact_phone,provisioned_at,sort,created_at').order('sort').order('created_at'),
     sb.from('registrations').select('id,ref_no,status,hospital_name,department_name,tax_id,province,amphoe,tambon,contact_name,position,phone,email,staff_count,plan_id,note,source,line_user_id,department_id,pw_secret,pw_consent_at,pw_viewed_at,reviewed_at,created_at').order('created_at', { ascending:false }),
     sb.from('plans').select('id,name,description,price,billing_interval,interval_count,max_users,is_active,hidden,sort,created_at').order('sort').order('created_at'),
     sb.from('v_subscriptions').select('department_id,plan_id,plan_name,status,effective_status,end_at,days_left,note'),
@@ -1357,11 +1358,13 @@ async function delHospital(h){
 
 /* ================= แผนกในโรงพยาบาล ================= */
 const deptConnected = d => !!(d.supabase_url && d.supabase_key);
+const isProtected = d => !!(d && (d.protected === true || d.repo_name === 'Hospital'));
 function vHospital(){
   const h = hospOf(S.hospId); if (!h) return go('hospitals');
   const ds = S.departments.filter(d => d.hospital_id === h.id);
-  const card = (d, i) => { const [c1, c2] = TINTS[i % TINTS.length], r = DR[d.id], k = r && r.prof && r.data ? deptKpi(r.data) : null, con = deptConnected(d);
-    const st = !con ? '<span class="pill warn">ยังไม่ได้ตั้งค่า</span>' : d.status === 'suspended' ? '<span class="pill bad">● ระงับ</span>' : '<span class="pill ok">● กำลังใช้งาน</span>';
+  const card = (d, i) => { const [c1, c2] = TINTS[i % TINTS.length], r = DR[d.id], k = r && r.prof && r.data ? deptKpi(r.data) : null, con = deptConnected(d), prot = isProtected(d);
+    const st = (!con ? '<span class="pill warn">ยังไม่ได้ตั้งค่า</span>' : d.status === 'suspended' ? '<span class="pill bad">● ระงับ</span>' : '<span class="pill ok">● กำลังใช้งาน</span>')
+      + (prot ? ' <span class="pill warn" style="background:#fef3c7;color:#92400e">🔒 ส่วนที่ 1</span>' : '');
     return `<div class="card ucard">
       <div class="ban" style="--c1:${c1};--c2:${c2}"><button class="logo" data-lg="${d.id}" title="เปลี่ยนรูป">${logoHTML(d.logo, initial(d.name))}${CAM}</button><h3>${esc(d.name)}</h3>${st}</div>
       <div class="body">
@@ -1370,7 +1373,7 @@ function vHospital(){
         <div class="acts2">
           ${con ? `<button class="btn main" data-dm="${d.id}">จัดการข้อมูล</button>${safeUrl(d.nurse_app_url) ? `<a class="btn line" href="${esc(safeUrl(d.nurse_app_url))}" target="_blank" rel="noopener noreferrer">เปิดโปรแกรม</a>` : ''}`
             : `<button class="btn main" data-pv="${d.id}">🚀 เปิดแผนกอัตโนมัติ</button><button class="btn line" data-ed="${d.id}">ตั้งค่าเอง</button>`}
-          <div class="r">${r && r.prof ? `<button class="btn sm ghost" data-lo="${d.id}" title="ออกจากระบบของแผนกนี้">ออกจากระบบแผนก</button>` : ''}<button class="btn sm line" data-sh="${d.id}">ส่งข้อมูลให้แผนก</button><button class="btn sm line" data-dv="${d.id}" title="เครื่องที่ลงทะเบียนด้วยรหัสหน่วยงาน (สูงสุด 3 เครื่อง)">เครื่องแอดมิน</button><button class="btn sm line" data-ed="${d.id}">แก้ไข</button><button class="btn sm red" data-del="${d.id}">ลบ</button></div>
+          <div class="r">${r && r.prof ? `<button class="btn sm ghost" data-lo="${d.id}" title="ออกจากระบบของแผนกนี้">ออกจากระบบแผนก</button>` : ''}${d.supabase_url ? `<button class="btn sm line" data-smnc-set="${d.id}">🔐 ตั้งกุญแจอัปเดต</button><button class="btn sm line" data-smnc-ping="${d.id}">🧪 ตรวจกุญแจ</button>` : ''}<button class="btn sm line" data-sh="${d.id}">ส่งข้อมูลให้แผนก</button><button class="btn sm line" data-dv="${d.id}" title="เครื่องที่ลงทะเบียนด้วยรหัสหน่วยงาน (สูงสุด 3 เครื่อง)">เครื่องแอดมิน</button><button class="btn sm line" data-ed="${d.id}">แก้ไข</button>${prot ? '' : `<button class="btn sm red" data-del="${d.id}">ลบ</button>`}</div>
         </div></div></div>`; };
   $id('main').innerHTML = `
     <div class="hero"><div class="hl"><button class="back2" id="btnBack">‹ กลับ</button><button class="logo lg" id="hLogo" title="เปลี่ยนรูป">${logoHTML(h.logo_url, '🏥')}${CAM}</button><div><small>จัดการข้อมูลโรงพยาบาล</small><b>${esc(h.name)}</b></div></div>
@@ -1385,6 +1388,8 @@ function vHospital(){
   M.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => editDept(deptOf(b.dataset.ed), h));
   M.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => provisionDept(deptOf(b.dataset.pv)));
   M.querySelectorAll('[data-del]').forEach(b => b.onclick = () => delDept(deptOf(b.dataset.del)));
+  M.querySelectorAll('[data-smnc-set]').forEach(b => b.onclick = () => smncSetKey(deptOf(b.dataset.smncSet)));
+  M.querySelectorAll('[data-smnc-ping]').forEach(b => b.onclick = () => smncPing(deptOf(b.dataset.smncPing)));
   M.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => openData(deptOf(b.dataset.dm)));
   M.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => shareDept(deptOf(b.dataset.sh)));
   M.querySelectorAll('[data-dv]').forEach(b => b.onclick = () => deptDevices(deptOf(b.dataset.dv)));
@@ -1471,8 +1476,53 @@ async function deptDevices(d){
   };
   load();
 }
+function smncRandKey(n = 48){
+  const set = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  const b = new Uint8Array(n); crypto.getRandomValues(b);
+  return Array.from(b, x => set[x % set.length]).join('');
+}
+async function smncSetKey(d){
+  if (!d) return;
+  try {
+    const { data: hasKey, error: hasErr } = await sb.rpc('bo_dept_smnc_has', { p_dept: d.id });
+    if (!hasErr && hasKey === true) {
+      if (!await confirmBox('สร้างกุญแจอัปเดตใหม่?', `แผนก <b>${esc(d.name)}</b> มีกุญแจอัปเดตอยู่แล้ว การสร้างใหม่จะแทนที่กุญแจเดิมและต้องรัน SQL ใน Supabase ของแผนกนี้ใหม่ด้วย`, 'สร้างกุญแจใหม่', true)) return;
+    }
+  } catch (e) {}
+  const key = smncRandKey(48);
+  const { error } = await sb.rpc('bo_dept_smnc_set', { p_dept: d.id, p_key: key });
+  if (error) return toast(errTh(error));
+  const prot = isProtected(d);
+  const sqlTxt = prot
+    ? `update public.smnc_cfg set hmac_key = '${key}', allow_apply = false, allow_wipe = false, updated_at = now() where id = 1;`
+    : `update public.smnc_cfg set hmac_key = '${key}', updated_at = now() where id = 1;`;
+  const m = modal(`<h3>🔐 ตั้งกุญแจอัปเดต · ${esc(d.name)}</h3>
+    <textarea id="smncSql" readonly rows="4" style="width:100%;font-family:monospace;font-size:13px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;resize:vertical;box-sizing:border-box">${esc(sqlTxt)}</textarea>
+    <div class="acts"><button class="btn ghost" data-x>ปิด</button><button class="btn" id="smncCp">📋 คัดลอก SQL</button></div>`);
+  m.querySelector('[data-x]').onclick = () => m.remove();
+  m.querySelector('#smncCp').onclick = async () => {
+    try { await navigator.clipboard.writeText(sqlTxt); toast('คัดลอก SQL แล้ว'); }
+    catch { const ta = m.querySelector('#smncSql'); ta.select(); document.execCommand('copy'); toast('คัดลอก SQL แล้ว'); }
+  };
+}
+async function smncPing(d){
+  if (!d) return;
+  toast('กำลังตรวจกุญแจ…');
+  let j = null;
+  try { j = await pvCall({ action: 'smnc_ping', dept_id: d.id }); } catch (e) { j = { ok: false, message: e.message }; }
+  const ok = !!(j && j.ok);
+  const body = ok
+    ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">
+        <div style="padding:10px;border-radius:10px;border:1px solid #e2e8f0"><b>allow_apply</b><div>${j.allow_apply ? '✅ true' : '🔒 false'}</div></div>
+        <div style="padding:10px;border-radius:10px;border:1px solid #e2e8f0"><b>allow_wipe</b><div>${j.allow_wipe ? '✅ true' : '🔒 false'}</div></div>
+      </div>`
+    : `<div class="msg err">${esc((j && (j.message || j.error)) || 'ตรวจกุญแจไม่สำเร็จ')}</div>`;
+  const m = modal(`<h3>🧪 ตรวจกุญแจ · ${esc(d.name)}</h3>${body}<div class="acts"><button class="btn" data-x>ปิด</button></div>`);
+  m.querySelector('[data-x]').onclick = () => m.remove();
+}
 async function delDept(d){
-  const nurse = !!d.supabase_url && d.repo_name !== 'Hospital';   // แผนก NurseApp → ล้างข้อมูลทั้งหมดของแผนกด้วย (คงโปรเจกต์/repo)
+  if (isProtected(d)) return toast('แผนกส่วนที่ 1 ถูกล็อกป้องกัน');
+  const nurse = !!d.supabase_url && !isProtected(d);   // แผนก NurseApp → ล้างข้อมูลทั้งหมดของแผนกด้วย (คงโปรเจกต์/repo)
   if (!await confirmBox(`ลบ "${d.name}"`, nurse ? 'ลบแผนกนี้ และ<b>ล้างข้อมูลทั้งหมดของแผนกทันที</b> (ตารางเวร บุคลากร Request Day แลกเวร บัญชีผู้ใช้ ฯลฯ)<br><small style="color:#dc2626">กู้คืนไม่ได้</small>'
     : 'ลบแผนกนี้ออกจากรายการในหลังบ้าน', 'ลบ', true, nurse ? d.name : undefined)) return;
   if (nurse) {
@@ -1487,7 +1537,7 @@ async function delDept(d){
 }
 /* ================= .d3: 🔄 อัปเดตโปรแกรมทุกแผนก (dept-provision action=update) — โปรแกรม/ฟังก์ชันเท่านั้น ไม่แตะข้อมูลวอด ================= */
 async function updateAllDepts(){
-  const ds = S.departments.filter(d => d.supabase_url && d.repo_name !== 'Hospital');
+  const ds = S.departments.filter(d => d.supabase_url && !isProtected(d));
   if (!ds.length) return toast('ยังไม่มีแผนกที่เชื่อมต่อแล้ว');
   if (!await confirmBox('อัปเดตโปรแกรมทุกแผนก', `${ds.length} แผนก · คัดลอกโปรแกรมล่าสุดจาก Hospital-Check และอัปเดตโครงสร้างฐานข้อมูล<br><small>ไม่แตะข้อมูลที่วอดใช้งานอยู่</small>`, 'อัปเดต')) return;
   if (!document.getElementById('upCss')) { const st = document.createElement('style'); st.id = 'upCss';   /* .d4: แถบสถานะวิ่งขณะอัปเดต */
