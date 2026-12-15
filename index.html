@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-uuil1JupqQilVkEuKj2G0//nO9sklF16bq12mH/wEmQ=' 'sha256-9ToIDhfWJBtNz52+MA9UzTRwuaoRrge3uCiS1xI7vv4='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co data: blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-uuil1JupqQilVkEuKj2G0//nO9sklF16bq12mH/wEmQ=' 'sha256-n0+sMQbhd2ywTzG0mUpKC5yV15aKsdsZEHF8xkLQUmo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co data: blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <title>NURSES ADMIN HOUSE · ระบบจัดตารางเวรพยาบาล</title>
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -1067,7 +1067,7 @@ const usernameToEmail = u => String(u).trim().toLowerCase().replace(/[^a-z0-9._-
 /* เข้าแผนกอัตโนมัติ: กุญแจเจ้าของแผนก (ตั้งในหน้าแก้ไขแผนก · เก็บฝั่งเซิร์ฟเวอร์) → Edge Function dept-session เปิดเซสชันเจ้าของข้อมูลแผนกให้ ไม่ต้องใช้รหัสผ่านของวอด */
 const AUTO_ERR = { no_key:'ยังไม่ได้ใส่กุญแจเจ้าของแผนก', bad_key:'กุญแจเจ้าของแผนกไม่ถูกต้อง (ตรวจว่าเป็น secret key ของโปรเจกต์แผนกนี้)', no_owner:'ไม่พบบัญชีเจ้าของข้อมูลในแผนกนี้',
   no_conn:'แผนกนี้ยังไม่ได้ตั้งค่า URL / key', link_failed:'สร้างการเข้าสู่ระบบไม่สำเร็จ', verify_failed:'ยืนยันการเข้าสู่ระบบไม่สำเร็จ', forbidden:'เฉพาะเจ้าของ NURSES ADMIN HOUSE' };
-const hasAuto = d => !!(S.sec && S.sec.has(d.id));
+const hasAuto = d => !!(S.sec && S.sec.get(d.id) && S.sec.get(d.id).has_svc === true);
 async function drAuto(d, loud){
   const r = dr(d); if (!r.c || !hasAuto(d)) return false;
   if (r.autoP) return r.autoP;
