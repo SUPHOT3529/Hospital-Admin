@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js 'sha256-uuil1JupqQilVkEuKj2G0//nO9sklF16bq12mH/wEmQ=' 'sha256-n0+sMQbhd2ywTzG0mUpKC5yV15aKsdsZEHF8xkLQUmo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co data: blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js 'sha256-uuil1JupqQilVkEuKj2G0//nO9sklF16bq12mH/wEmQ=' 'sha256-UXEPptKs0HxTbTtfJBfWMxiPTaMPp1h8Sg0ja5f76Uc='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co data: blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <title>NURSES ADMIN HOUSE · ระบบจัดตารางเวรพยาบาล</title>
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -842,10 +842,19 @@ function setAuthMode(m){ authMode=m; showMsg(''); $id('fLogin').classList.toggle
   $id('suEntry').classList.add('hidden'); $id('suBox').classList.toggle('hidden', m!=='signup'); document.querySelector('.auth-box').classList.toggle('wide', m==='signup');
   $id('authT').innerHTML = m==='signup' ? 'โปรแกรมจัดตารางเวรพยาบาล' : m==='newpass' ? 'ตั้งรหัสผ่านใหม่' : 'เข้าสู่ระบบ'; $id('authS').textContent = m==='signup' ? '' : m==='newpass' ? 'NURSES ADMIN HOUSE' : 'ใช้อีเมลและรหัสผ่านของผู้ให้บริการ'; }
 function showAuth(m, msg){ $id('app').classList.add('hidden'); $id('auth').classList.remove('hidden'); setAuthMode(m); if (msg) showMsg(msg); }
+const LI_MAX = 5, LI_WIN = 10*60*1000, LI_LOCK = 15*60*1000;
+function liGet(){ try { const a = JSON.parse(localStorage.getItem('bo_li_fail') || '[]'); return Array.isArray(a) ? a.filter(t => typeof t === 'number' && Date.now() - t < LI_WIN) : []; } catch (e) { return []; } }
+function liLockLeft(){ let t = 0; try { t = Number(localStorage.getItem('bo_li_lock')) || 0; } catch (e) {} return t - Date.now(); }
+function liLockMsg(){ return 'ใส่รหัสผ่านผิดหลายครั้ง ล็อกไว้ 15 นาที (เหลือ ' + Math.max(1, Math.ceil(liLockLeft()/60000)) + ' นาที)'; }
+function liFail(){ const a = liGet(); a.push(Date.now()); try { localStorage.setItem('bo_li_fail', JSON.stringify(a)); if (a.length >= LI_MAX) localStorage.setItem('bo_li_lock', String(Date.now() + LI_LOCK)); } catch (e) {} return a.length >= LI_MAX; }
+function liClear(){ try { localStorage.removeItem('bo_li_fail'); localStorage.removeItem('bo_li_lock'); } catch (e) {} }
 $id('fLogin').onsubmit = async e => {
-  e.preventDefault(); const b=e.submitter; b.disabled=true;
+  e.preventDefault(); if (liLockLeft() > 0) return showMsg(liLockMsg());
+  const b=e.submitter; b.disabled=true;
   const { error } = await sb.auth.signInWithPassword({ email:$id('liEmail').value.trim(), password:$id('liPass').value });
-  b.disabled=false; if (error) return showMsg(errTh(error)); $id('liPass').value='';
+  b.disabled=false;
+  if (error) { const bad = error.code === 'invalid_credentials' || /invalid login credentials/i.test(error.message || ''); if (bad && liFail()) return showMsg(liLockMsg()); return showMsg(errTh(error)); }
+  liClear(); $id('liPass').value='';
 };
 $id('btnForgot').onclick = async () => {
   const email = $id('liEmail').value.trim(); if (!email) return showMsg('กรอกอีเมลก่อน แล้วกดลืมรหัสผ่าน');
